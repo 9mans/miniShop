@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/src/**)",
+      "Write(**/src/**)",
+      "Edit(**/build.gradle*)",
+      "Write(**/build.gradle*)",
+      "Edit(**/settings.gradle*)",
+      "Write(**/settings.gradle*)",
+      "Edit(**/docker-compose*.yml)",
+      "Write(**/docker-compose*.yml)",
+      "Edit(**/Dockerfile)",
+      "Write(**/Dockerfile)",
+      "Edit(.github/workflows/**)",
+      "Write(.github/workflows/**)",
+      "Edit(k6/**)",
+      "Write(k6/**)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)"
+    ]
+  }
+}
