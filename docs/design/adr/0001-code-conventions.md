@@ -269,7 +269,7 @@ public class ProductService {
 
 **Service**
 - 비즈니스 로직과 트랜잭션을 맡는다.
-- 클래스에 `@Transactional(readOnly = true)`, 데이터를 바꾸는 메서드에만 `@Transactional`을 붙인다. (동작 원리와 함정은 3단계에서 직접 재현한다.)
+- 클래스에 `@Transactional(readOnly = true)`, 데이터를 바꾸는 메서드에만 `@Transactional`을 붙인다. (동작 원리와 함정은 4단계에서 직접 재현한다.)
 - `ProductService` 인터페이스 + `ProductServiceImpl` 구현을 따로 만들지 않는다. 구현이 하나뿐이면 인터페이스는 파일만 늘린다.
 
 **Repository**
