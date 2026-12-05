@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# IntelliJ
+.idea/
+*.iml
+
+# 환경 변수, 비밀 값
+.env
+
+# Claude 설정
+.claude/settings.local.json
+
