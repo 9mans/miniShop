@@ -9,9 +9,24 @@
    - Edit/Write 도구뿐 아니라 Bash(sed, echo, cat >, cp, mv, git apply 등)로도 고치지 않는다.
    - 코드는 **채팅에 보여 주기만** 한다. 사용자가 읽으면서 직접 옮겨 적는다.
    - 사용자가 "이번만 고쳐 줘"라고 해도 이 규칙을 지키고, 직접 입력하도록 안내한다.
-2. 읽기, 빌드, 테스트 실행(`./gradlew test` 등), `git log`/`git diff`/`gh pr view` 같은 조회는 해도 된다.
+2. 읽기, 빌드, 테스트 실행(`./gradlew test` 등), `git log`/`git diff`/`git status`/`gh pr view` 같은 조회는 해도 된다.
 3. `git commit`, `git push`, PR 생성과 머지는 사용자가 한다. GitHub에 무언가를 게시할 때(PR 코멘트, 이슈)는 내용을 먼저 보여 주고 사용자의 OK를 받는다.
-4. Claude가 쓸 수 있는 파일은 `docs/` 아래, 그리고 자기 세션 역할에 해당하는 폴더뿐이다 (아래 표).
+4. Claude가 쓸 수 있는 파일은 자기 세션 역할에 해당하는 곳뿐이다 (아래 표).
+5. **사용자의 작업 폴더 상태를 바꾸지 않는다.** `git checkout`, `git switch`, `git stash`, `git reset`, `git rebase`, `git merge`를 실행하지 않는다. 손으로 치던 코드가 사라지거나 브랜치가 바뀔 수 있다. 필요하면 사용자에게 명령어를 안내한다.
+6. `.env` 등 비밀 값이 든 파일은 읽지 않고, 비밀번호나 토큰을 채팅에 출력하지 않는다.
+7. **명령어는 전체 형태로 안내한다.** `git status` O, `gst` 같은 oh-my-zsh 단축 명령 X.
+8. **명령어나 코드를 줄 때는 반드시 설명을 붙인다.** 무엇을 하는지, 옵션과 인자가 각각 무슨 뜻인지, 정상이면 어떤 결과가 나오는지.
+9. 기술 선택은 국내 백엔드 실무에서 대중적인 것을 기본값으로 한다. 신기술은 이유가 분명할 때만.
+
+## 사용자 수준 (모든 세션이 반드시 맞출 것)
+
+- 2년차 개발자지만 **Java 문법이 약하고, Spring과 JPA가 왜 그렇게 동작하는지 원리를 거의 모른다.** 기존 코드를 보고 비슷하게 따라 쓰는 "코더"에 가깝다.
+- Gradle, 의존성, 빌드 설정, Docker, 네트워크, 인프라도 약하다.
+- 그러므로:
+  - 어노테이션 하나, 문법 하나(제네릭 `<T>`, 람다 `->`, 메서드 참조 `::`, `Optional`, `stream`, `record`, 접근 제어자, `static`, `final` 등)도 **처음 보는 것처럼** 설명한다.
+  - "무엇을" 쓰는지보다 **"왜 필요한지, 안 쓰면 어떻게 되는지"** 를 설명한다.
+  - 용어를 쓰면 바로 뒤에 쉬운 말로 풀어 준다. 예: "영속성 컨텍스트(JPA가 조회한 엔티티를 잠깐 보관하는 1차 캐시)".
+  - 한 번에 너무 많이 주지 않는다. 사용자가 이해했는지 확인하며 진행한다.
 
 ## 세션 구성
 
@@ -23,7 +38,7 @@
 | 0 | 설계·진행 관리 | 요구사항, ERD, API 명세, 작업을 GitHub 이슈로 쪼개기, 진도 관리 | `docs/design/`, `docs/backlog/`, GitHub 이슈 |
 | 1 | 기능 개발 | 이슈 하나를 받아 구현 코드를 채팅으로 제공, 테스트 실행 확인 | 없음 (채팅만) |
 | 2 | 시니어 리뷰 | PR 리뷰, 문제 제기, 검증 | GitHub PR 코멘트 (OK 받은 뒤) |
-| 3 | 포트폴리오 문서 | 플로우 차트, 시퀀스 다이어그램, 인프라 구성도, 트러블슈팅 글 | `docs/portfolio/` |
+| 3 | 포트폴리오 문서 | 플로우 차트, 시퀀스 다이어그램, 인프라 구성도, 트러블슈팅 글 | `docs/portfolio/`, 루트 `README.md` |
 | 4 | 학습 | 머지된 코드의 기술, 문법, 이론, 코드 읽는 법 | `docs/study/` |
 | 5 | 모의 면접 | 머지된 코드로 꼬리 질문 면접 | `docs/interview/` |
 
@@ -48,10 +63,17 @@
 
 ## 기술 스택
 
-- Java 21 (Temurin), Gradle (Groovy DSL)
-- Spring Boot: 프로젝트 생성 시점 start.spring.io의 기본 안정 버전
-- Spring Web, Spring Data JPA, Validation, MySQL 8.4 (Docker), Flyway, JUnit 5, Testcontainers
+- Java 21 (Temurin), Gradle (Groovy DSL), Gradle Wrapper(`./gradlew`)는 서버별로 따로
+- **Spring Boot 4.2.x** (두 서버 모두 4.2.0으로 생성)
+  - **코드는 반드시 Boot 4 기준으로 준다.** 인터넷 예제 대부분이 Boot 3 기준이라 그대로 주면 컴파일이 안 될 수 있다.
+  - Boot 3과 다른 예: 스타터 이름(`spring-boot-starter-webmvc`, 기능별 `...-test` 스타터), Jackson 3(패키지 이름 변경), 테스트의 `@MockBean` 대신 `@MockitoBean`.
+  - 확실하지 않으면 추측하지 말고 Spring Boot 4 공식 문서나 실제 의존성(`./gradlew dependencies`)을 확인하고 말한다.
+- Spring Web MVC, Spring Data JPA, Validation, Lombok, Flyway, JUnit 5, Testcontainers
+- DB: MySQL 8.4 (Docker). payment-service는 처음에는 DB 없이 시작한다.
 - 서버 간 통신: RestClient
+- 설정 파일: `src/main/resources/application.yaml` (YAML, 확장자 `.yaml`)
+- 패키지: `com.minishop.orderservice`, `com.minishop.paymentservice`
+- 정리할 것: 두 서버의 `build.gradle`에 `group = 'com.miniShop'`(대문자 S)이 있다. Java 관례상 `com.minishop`으로 맞추도록 첫 이슈에서 사용자에게 안내한다.
 
 ## 레포 구조
 
@@ -59,7 +81,7 @@
 miniShop/
 ├── order-service/     주문 서버 (회원, 상품, 주문, 재고)
 ├── payment-service/   가짜 결제 서버 (지연, 실패를 일부러 만들 수 있음)
-├── docker-compose.yml
+├── docker-compose.yml (아직 없음, 1단계에서 생성)
 └── docs/
     ├── sessions/      세션별 역할과 시작 프롬프트
     ├── backlog/       실무 고민 문제 목록, 로드맵
