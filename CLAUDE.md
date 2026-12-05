@@ -61,6 +61,19 @@
 - 이슈 하나 = PR 하나 = 리뷰 가능한 크기 (변경 300줄 이하 권장).
 - 모든 기능에 테스트를 함께 쓴다.
 
+## 코드 컨벤션 (요약)
+
+자세한 규칙과 이유는 [ADR-0001](docs/design/adr/0001-code-conventions.md). 코드를 주거나 리뷰할 때 이 기준을 따른다.
+
+- **패키지**: 도메인별 → 계층별. `{도메인}/controller|service|repository|domain|dto`, 공통은 `global/config|entity|error|response`. 도메인 참조는 한 방향 (주문 → 상품, 회원).
+- **DTO**: `record`. `{도메인}{동작}Request`, `{도메인}Response`. 요청 → 엔티티는 `toEntity()`, 엔티티 → 응답은 `static from()`. 엔티티는 서비스 밖으로 내보내지 않는다.
+- **성공 응답**: 래퍼 없이 데이터 그대로 + HTTP 상태 코드 (200/201/204). 컨트롤러는 `ResponseEntity` 반환. 목록은 `PageResponse<T>` (`content, page, size, totalElements, totalPages, hasNext`), Spring `Page`를 그대로 내보내지 않는다.
+- **에러 응답**: `{ "code", "message", "errors": [{ "field", "value", "reason" }] }`. `ErrorCode` enum + `BusinessException` + `GlobalExceptionHandler(@RestControllerAdvice)`. 검증 실패 `INVALID_INPUT`(400), 상태 충돌 409, 그 외 500은 일반 문구만.
+- **계층**: 생성자 주입(`private final` + `@RequiredArgsConstructor`). 서비스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 메서드에 `@Transactional`. Service 인터페이스/Impl 분리 안 함.
+- **엔티티**: `@Getter` + `@NoArgsConstructor(access = PROTECTED)` + 생성자 `@Builder`. `@Setter`, `@Data` 금지, 값 변경은 이름 있는 메서드. `IDENTITY` PK, `BaseTimeEntity`, enum은 `EnumType.STRING`.
+- **네이밍**: 서비스 메서드 `동사+대상` (`createProduct`). `get…`은 없으면 예외, `find…`는 없을 수 있음. 테이블 복수형 snake_case (`orders`, `order_items`), FK `{단수}_id`, 인덱스 `idx_{테이블}_{컬럼}`, Flyway `V{n}__{설명}.sql`. URL `/api/v1/{복수 명사}` kebab-case, 경로 변수 `{productId}`.
+- **테스트**: `// given // when // then`, `@DisplayName` 한글 문장(결과까지), 메서드명 `{메서드}_{상황}_{결과}`, AssertJ. 단위(스프링 없이) / 슬라이스(`@WebMvcTest`, `@DataJpaTest`) / 통합(`@SpringBootTest`). DB 테스트는 Testcontainers MySQL. 성공과 실패 경우를 함께 쓴다.
+
 ## 기술 스택
 
 - Java 21 (Temurin), Gradle (Groovy DSL), Gradle Wrapper(`./gradlew`)는 서버별로 따로
