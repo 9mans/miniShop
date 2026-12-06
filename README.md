@@ -13,6 +13,8 @@
 | order-service | 회원, 상품, 재고, 주문 | MySQL 8.4 |
 | payment-service | 가짜 결제 서버. 지연과 실패를 일부러 만들 수 있다 | 처음에는 없음 |
 
+MSA(기능마다 서버와 DB를 따로 두는 구조)가 아닙니다. 주문과 재고는 DB 트랜잭션 하나로 묶어야 해서 주문 서버 하나에 두고, 결제만 실제 PG사(결제 대행사) 서버를 흉내 내는 별도 서버로 뗐습니다. 외부 서버를 부를 때 생기는 타임아웃, 장애 전파, 정합성 문제를 직접 재현하기 위해서입니다. 이유와 트레이드오프(얻는 것과 잃는 것)는 [ADR-0005 서버 구성](docs/design/adr/0005-service-split.md)에 있습니다.
+
 시스템 구성도와 시퀀스 다이어그램은 기능이 머지된 뒤 추가합니다.
 
 ## 기술 스택
@@ -22,6 +24,8 @@
 - MySQL 8.4 (Docker)
 - 테스트: JUnit 5, AssertJ, Testcontainers
 - 서버 간 통신: RestClient
+
+각 기술을 고른 이유와 의존성마다의 근거는 [ADR-0007 기술 스택](docs/design/adr/0007-tech-stack.md)에 있습니다.
 
 ## 로드맵
 
@@ -52,5 +56,6 @@ AI(Claude)에게 **코드 수정 권한을 주지 않았습니다.** AI는 코�
 | [요구사항](docs/design/requirements.md) | 기능 목록과 단계 |
 | [ERD](docs/design/erd.md) | 테이블 구조 |
 | [API 명세](docs/design/api-spec.md) | 1단계 API |
-| [ADR](docs/design/adr/) | 기술 결정과 그 이유 (코드 컨벤션, 인증 도입 시점, AI PR 리뷰, API 문서·품질 자동화) |
+| [ADR 목차](docs/design/adr/README.md) | 큰 기술 결정과 그 이유, 트레이드오프 7개. 번호는 기록한 순서라서 **읽는 순서는 목차를 따릅니다.** 서버 구성(0005), 모노레포(0006: 두 서버를 레포 하나에, 빌드는 서버마다 따로), 기술 스택(0007), 코드 컨벤션(0001), API 문서·품질 자동화(0004), AI PR 리뷰(0003), 인증 도입 시점(0002) |
+| [구현 결정 기록](docs/design/decisions/README.md) | 이슈 하나 안에서 방법이 갈린 구현 선택과 그 이유를 도메인별로 쌓는 곳. 기능 코드와 같은 PR에서 씁니다 (첫 항목은 기능 개발 시작 후) |
 | [AI 컨텍스트 엔지니어링](docs/portfolio/ai-context-engineering.md) | AI에게 규칙과 맥락을 주는 구조 |
