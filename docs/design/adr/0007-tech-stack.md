@@ -125,10 +125,25 @@
 
 | | 내용 |
 |---|---|
-| 얻는 것 | Spring Boot에 기본으로 들어 있어 의존성 추가가 없다. `restClient.post().uri(...).body(...).retrieve()`처럼 읽기 쉬운 체인 문법이다. 타임아웃, 커넥션 풀, 에러 처리를 직접 설정하게 되어 5단계 학습 주제와 맞는다. OpenFeign처럼 인터페이스로 쓰고 싶으면 스프링 기본 기능인 HTTP Interface(`@HttpExchange`)를 RestClient 위에 얹을 수 있다 |
+| 얻는 것 | 스프링 기본 기능이라 Spring Cloud 같은 별도 프레임워크가 필요 없다. `RestClient` 클래스 자체는 `spring-web`(webmvc 스타터에 포함)에 들어 있다. 다만 Boot 4는 기능별로 모듈을 나눠서, Boot가 자동으로 만들어 주는 `RestClient.Builder` 빈(스프링이 관리하는 객체)과 HTTP 클라이언트 설정 프로퍼티(타임아웃 등)를 쓰려면 **`spring-boot-starter-restclient`를 추가해야 한다** (2026-12-06 확인: 지금 order-service 의존성에는 없다). `restClient.post().uri(...).body(...).retrieve()`처럼 읽기 쉬운 체인 문법이다. 타임아웃, 커넥션 풀, 에러 처리를 직접 설정하게 되어 5단계 학습 주제와 맞는다. OpenFeign처럼 인터페이스로 쓰고 싶으면 스프링 기본 기능인 HTTP Interface(`@HttpExchange`)를 RestClient 위에 얹을 수 있다 |
 | 잃는 것 | 동기 방식이라 응답을 기다리는 동안 요청을 처리하는 스레드가 묶인다. 국내 블로그 예제는 RestTemplate, OpenFeign이 더 많다. 기본 설정을 그대로 쓰면 응답을 오래(또는 끝없이) 기다릴 수 있어서, 타임아웃을 직접 정해야 한다 |
 | 언제 문제가 되나 | 결제 서버가 느려지면 주문 요청 스레드(Tomcat 기본 최대 200개)가 응답을 기다리며 쌓여서, 결제와 상관없는 요청까지 처리하지 못한다 (장애 전파) |
 | 줄이는 방법 | 5단계에서 타임아웃이 없을 때 생기는 일을 먼저 재현하고, 연결·읽기 타임아웃과 커넥션 풀을 설정한다. 실제 기본값은 그때 공식 문서와 코드로 확인한다. 필요하면 가상 스레드나 서킷 브레이커를 새 ADR로 검토한다 |
+
+### 8. 입력 검증: Bean Validation (`spring-boot-starter-validation`)
+
+Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션을 붙이면, 컨트롤러의 `@Valid`가 요청 값을 자동으로 검사해 주는 Java 표준 규칙이다. 스프링 부트에서는 Hibernate Validator가 구현체로 들어온다. 두 서버 모두 프로젝트를 만들 때부터 들어 있었다.
+
+| 고르지 않은 것 | 이유 |
+|---|---|
+| 서비스나 컨트롤러에 `if (name == null || name.isBlank()) throw ...`를 직접 쓰기 | 라이브러리가 필요 없고 흐름이 눈에 보인다. 하지만 필드가 늘수록 같은 검사 코드가 반복되고, 에러 응답의 `errors[]`(어느 필드가 왜 틀렸는지)를 직접 모아야 한다 |
+
+| | 내용 |
+|---|---|
+| 얻는 것 | 검사 규칙이 DTO에 어노테이션으로 모여 있어서 "이 API는 무엇을 받는가"가 한눈에 보인다. 검사 실패가 한 가지 예외로 모여서 `GlobalExceptionHandler` 한 곳에서 `INVALID_INPUT` 응답으로 바꾼다 ([ADR-0001](0001-code-conventions.md) 4장). record와 함께 쓸 수 있다. springdoc이 이 어노테이션을 읽어 Swagger 문서에 규칙을 표시한다 |
+| 잃는 것 | 검사가 어노테이션 뒤에 숨어서, `@Valid`를 빠뜨리면 검사가 조용히 안 돈다. "이메일 중복"처럼 DB를 봐야 하는 규칙은 어노테이션으로 못 해서 서비스에 따로 쓴다 (검사가 두 곳으로 나뉜다). 기본 에러 문구가 라이브러리가 정한 문장이다 |
+| 언제 문제가 되나 | 컨트롤러에 `@Valid`를 빼먹은 PR이 머지될 때. 테스트가 잘못된 입력을 안 보내면 아무도 모른다 |
+| 줄이는 방법 | 컨트롤러 슬라이스 테스트(`@WebMvcTest`)에 잘못된 입력으로 400이 나는 실패 경우를 꼭 쓴다 (ADR-0001 7장). 1단계 "입력 검증과 공통 예외 처리" 이슈에서 다룬다 |
 
 ### 그 밖에 (다른 ADR에서 정함)
 
@@ -138,6 +153,20 @@
 | Spring Security, JWT | [ADR-0002](0002-authentication-in-stage3.md), 3단계 새 ADR |
 | GitHub Actions, JaCoCo, Dependabot, springdoc | [ADR-0003](0003-ai-pr-review.md), [ADR-0004](0004-api-docs-and-quality-automation.md) |
 | Redis, 메시지 큐, Resilience4j 등 | 도입하는 단계에서 새 ADR |
+
+### 지금 `build.gradle`에 있는 의존성과 근거
+
+"새 의존성은 근거 ADR이 있어야 한다"는 규칙([CLAUDE.md](../../../CLAUDE.md) 개발 원칙)을 지금 있는 의존성에도 맞춘 표다. 의존성을 추가하거나 뺄 때 이 표도 함께 고친다 (보완 기록).
+
+| 의존성 (`build.gradle`) | 서버 | 근거 |
+|---|---|---|
+| `spring-boot-starter-webmvc` | 둘 다 | 이 ADR 2장(Spring Boot), 7장(동기 방식 Spring MVC) |
+| `spring-boot-starter-validation` | 둘 다 | 이 ADR 8장 |
+| `spring-boot-starter-data-jpa` | order | 이 ADR 4장 |
+| `spring-boot-starter-flyway`, `flyway-mysql` | order | 이 ADR 5장 (`flyway-mysql`은 Flyway가 MySQL을 다루기 위한 부속) |
+| `mysql-connector-j` | order | 이 ADR 3장 (Java가 MySQL에 접속하는 JDBC 드라이버) |
+| `lombok` | 둘 다 | [ADR-0001](0001-code-conventions.md) 5장 |
+| 테스트: 각 스타터의 `...-test`, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql`, `junit-platform-launcher` | 둘 다 (Testcontainers는 order) | [ADR-0001](0001-code-conventions.md) 7장 |
 
 ## 결과
 
@@ -156,3 +185,12 @@
 - Spring Boot 다음 메이저 버전이 나올 때
 - 가상 스레드를 켜 보고 Java 버전 문제가 숫자로 보일 때 (1번)
 - 특정 기술이 문제를 풀지 못한다는 것이 측정으로 드러날 때 (예: JPA로 풀기 어려운 복잡한 조회 → QueryDSL이나 SQL 직접 작성 검토)
+
+## 보완 기록
+
+(승인된 뒤 결정은 그대로 두고 보완한 내용. 쓰는 법은 [README](README.md)의 "승인된 ADR을 고칠 때".)
+
+| 날짜 | 무엇을 | 왜 | PR |
+|---|---|---|---|
+| 2026-12-06 | 7장 "의존성 추가가 없다" 문장을 바로잡음 | 틀린 사실. Boot 4에서 `RestClient` 클래스는 `spring-web`에 있지만, `RestClient.Builder` 자동 설정과 타임아웃 프로퍼티는 `spring-boot-starter-restclient`가 있어야 한다. `./gradlew dependencies`와 Maven Central로 확인 (PR #7 리뷰 N1) | #8 |
+| 2026-12-06 | 8장(Bean Validation)과 "지금 `build.gradle`에 있는 의존성과 근거" 표 추가 | 처음부터 있던 `spring-boot-starter-validation`의 근거가 어느 ADR에도 없었다 (PR #7 리뷰 N4) | #8 |
