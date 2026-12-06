@@ -171,6 +171,7 @@ public record ProductResponse(Long id, String name, Long price) {
 | 대상이 없음 | 404 Not Found |
 | 지원하지 않는 HTTP 메서드 | 405 Method Not Allowed |
 | 지원하지 않는 요청 형식 (`Content-Type`) | 415 Unsupported Media Type |
+| 요청한 응답 형식(`Accept`)을 줄 수 없음 | 406 Not Acceptable |
 | 현재 상태와 충돌 (재고 부족, 이미 취소된 주문, 중복 가입) | 409 Conflict |
 | 서버 내부 오류 | 500 Internal Server Error |
 
@@ -240,16 +241,21 @@ public record ProductResponse(Long id, String name, Long price) {
 | 예외 | code | 상태 |
 |---|---|---|
 | `BusinessException` | 예외가 가진 `ErrorCode` | `ErrorCode`에 적힌 상태 |
-| `@Valid` 검증 실패, JSON 형식 오류, 타입 불일치 (숫자 자리에 문자), 필수 쿼리 파라미터 누락 | `INVALID_INPUT` | 400 |
+| 입력값 검증 실패. 요청 본문 DTO의 `@Valid` 검증 실패(`MethodArgumentNotValidException`)와 경로 변수·쿼리 파라미터에 붙인 검증 실패(`HandlerMethodValidationException`, 예: `@Positive @PathVariable Long productId`) **둘 다** | `INVALID_INPUT` | 400 |
+| JSON 형식 오류 (`HttpMessageNotReadableException`), 타입 불일치 (숫자 자리에 문자, `MethodArgumentTypeMismatchException`), 필수 쿼리 파라미터 누락 (`MissingServletRequestParameterException`) | `INVALID_INPUT` | 400 |
 | 없는 주소로 요청 (`GET /api/v1/abc`). 스프링이 `NoResourceFoundException`을 던진다 | `NOT_FOUND` | 404 |
 | 지원하지 않는 HTTP 메서드 | `METHOD_NOT_ALLOWED` | 405 |
 | JSON이 아닌 `Content-Type`(요청 본문의 형식을 알리는 헤더)으로 요청 (`text/plain` 등). 스프링이 `HttpMediaTypeNotSupportedException`을 던진다 | `UNSUPPORTED_MEDIA_TYPE` | 415 |
+| 클라이언트가 `Accept`(받고 싶은 응답 형식을 알리는 헤더)에 JSON을 허용하지 않음 (`Accept: text/plain` 등). 스프링이 `HttpMediaTypeNotAcceptableException`을 던진다 | `NOT_ACCEPTABLE` | 406 |
 | DB 중복 제약 위반 (`DataIntegrityViolationException`). 예: 같은 이메일로 거의 동시에 두 번 가입해서, 둘 다 "중복 아님" 조회를 통과한 뒤 DB 유니크 제약에 걸림 | 그 규칙의 도메인 에러 코드 (예: `MEMBER_EMAIL_DUPLICATED`) | 409 |
 | 그 밖의 모든 예외 | `INTERNAL_SERVER_ERROR` | 500 |
 
-- **"그 밖의 모든 예외"(500)는 마지막 그물이다.** 위 줄들이 먼저 잡아야 한다. 스프링이 던지는 예외(404, 405, 415, 400)를 따로 잡지 않고 `Exception` 하나로 잡으면 사용자 실수까지 500으로 나간다 ("500 남발").
+- **"그 밖의 모든 예외"(500)는 마지막 그물이다.** 위 줄들이 먼저 잡아야 한다. 스프링이 던지는 예외(400, 404, 405, 406, 415)를 따로 잡지 않고 `Exception` 하나로 잡으면 사용자 실수까지 500으로 나간다 ("500 남발").
+- 검증 실패가 예외 두 종류로 나뉘는 이유: 스프링 6.1부터 경로 변수·쿼리 파라미터에 붙인 검증은 `HandlerMethodValidationException`으로 따로 난다. `MethodArgumentNotValidException`만 잡으면 이 경우가 마지막 그물에 걸려 500으로 나간다.
+- 406은 클라이언트가 JSON을 받지 않겠다고 한 경우라서, 에러 본문(JSON)도 돌려주지 못하고 본문 없이 나갈 수 있다. 실제 응답 모양은 공통 예외 처리 이슈에서 확인한다.
 - `NOT_FOUND`(없는 주소)와 `PRODUCT_NOT_FOUND`(주소는 맞는데 그 ID의 상품이 없음)는 다르다. 앞은 공통 에러, 뒤는 도메인 에러다.
 - DB 중복 제약 위반을 **어떻게** 409로 바꿀지(모든 제약 위반을 409로 바꿀지, 이메일 중복만 골라 바꿀지)는 구현 선택이다. 1단계 회원 이슈에서 정하고 구현 결정 기록(`decisions/member.md`)에 남긴다. 이 ADR이 정하는 것은 "중복 제약 위반은 500이 아니라 409로 나가야 한다"까지다.
+  - 그 기록에서 함께 따질 것: `DataIntegrityViolationException`은 중복 말고도 NOT NULL 위반, 글자 수 초과, 외래 키(FK) 위반에서도 난다. 이것들은 보통 검증이 빠진 서버 버그다. "모든 제약 위반 → 409"로 바꾸면 이 버그들이 "이미 있는 이메일" 같은 엉뚱한 409로 나가 숨는다. (2차 리뷰 PR #11 질문)
 
 - 500 응답의 `message`는 "서버 오류가 발생했습니다." 같은 일반 문구만 쓴다. 예외 메시지나 스택 트레이스(에러가 난 코드 위치 목록)를 응답에 넣으면 내부 구조가 밖으로 드러난다. 자세한 내용은 로그에만 남긴다.
 - 도메인 에러 코드는 `{도메인}_{상황}`으로 짓는다: `PRODUCT_NOT_FOUND`, `MEMBER_EMAIL_DUPLICATED`, `ORDER_ALREADY_CANCELED`, `OUT_OF_STOCK`(재고 부족처럼 이름만으로 분명하면 도메인 생략 가능).
@@ -476,4 +482,5 @@ void decreaseStock_overQuantity_throwsException() {
 |---|---|---|---|
 | 2026-12-06 | "한 줄 답변" 추가 | ADR 템플릿에 새 칸이 생겨 맞춤 (PR #7 리뷰 N2) | #8 |
 | 2026-12-06 | 4장 "예외별 처리"에 없는 주소(404 `NOT_FOUND`), 지원하지 않는 Content-Type(415 `UNSUPPORTED_MEDIA_TYPE`), DB 중복 제약 위반(409) 추가. 3장 상태 코드 표에 415 추가 | 빠진 경우. "그 밖의 모든 예외 → 500"만 있으면 이 세 경우가 500으로 나간다. 세 번째는 비즈니스 규칙(이메일 중복 409)과 다른 응답이 나가는 버그 (2차 리뷰 P1-2) | #11 |
+| 2026-12-06 | 4장 400 줄에 경로 변수·쿼리 파라미터 검증 실패(`HandlerMethodValidationException`)와 400 예외 이름 추가, 406 `NOT_ACCEPTABLE` 추가. 3장 상태 코드 표에 406 추가 | `MethodArgumentNotValidException`만 잡으면 경로 변수 검증 실패가 500으로 나간다. 406도 빠진 경우 (PR #11 리뷰 P2, P3) | #11 |
 | (예정) | 트레이드오프 자세히 | 1단계 첫 기능 PR이 머지된 뒤, 규칙을 실제로 써 본 경험으로 채운다 | |

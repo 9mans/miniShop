@@ -40,13 +40,14 @@
 
 | 상황 | 상태 | code |
 |---|---|---|
-| 입력값 검증 실패, JSON 형식 오류, 타입 불일치 (숫자 자리에 문자), 필수 쿼리 파라미터 누락 | 400 | `INVALID_INPUT` |
+| 입력값 검증 실패 (요청 본문, 경로 변수, 쿼리 파라미터 모두), JSON 형식 오류, 타입 불일치 (숫자 자리에 문자), 필수 쿼리 파라미터 누락 | 400 | `INVALID_INPUT` |
 | 없는 주소 (`GET /api/v1/abc`) | 404 | `NOT_FOUND` |
 | 지원하지 않는 HTTP 메서드 | 405 | `METHOD_NOT_ALLOWED` |
+| `Accept` 헤더가 JSON을 허용하지 않음 (`Accept: text/plain` 등). 본문 없이 나갈 수 있다 | 406 | `NOT_ACCEPTABLE` |
 | JSON이 아닌 `Content-Type`으로 요청 (`text/plain` 등) | 415 | `UNSUPPORTED_MEDIA_TYPE` |
 | 예상하지 못한 서버 오류 | 500 | `INTERNAL_SERVER_ERROR` |
 
-- 이 표는 [ADR-0001](adr/0001-code-conventions.md) 4장 "예외별 처리"와 같다. 한쪽을 고치면 다른 쪽도 고친다.
+- 이 표는 [ADR-0001](adr/0001-code-conventions.md) 4장 "예외별 처리"의 **공통 에러 줄**(`BusinessException` 줄과 DB 중복 409 줄을 뺀 나머지)과 같다. 한쪽을 고치면 다른 쪽도 고친다.
 - DB 중복 제약 위반(예: 같은 이메일로 거의 동시에 가입)은 공통 에러가 아니라 각 API의 도메인 에러(예: 409 `MEMBER_EMAIL_DUPLICATED`)로 나간다. 아래 API별 에러 표를 본다.
 
 입력값 검증 실패 응답 예:
