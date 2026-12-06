@@ -1,6 +1,6 @@
 # ADR-0003: PR에 `ai-review` 라벨이 붙으면 Claude가 리뷰 코멘트를 단다 (코드 수정 권한 없음)
 
-- 상태: 제안됨
+- 상태: 승인됨 (2026-12-06)
 - 날짜: 2026-12-06
 - 적용 범위: 레포 전체 (`.github/workflows/`)
 - 관련: [로드맵 1단계](../../backlog/practical-problems.md), [2번 세션 역할](../../sessions/02-review.md)

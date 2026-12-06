@@ -1,6 +1,6 @@
 # ADR-0004: API 문서는 springdoc, 품질은 CI + JaCoCo + Dependabot으로 1단계부터 자동화한다
 
-- 상태: 제안됨
+- 상태: 승인됨 (2026-12-06)
 - 날짜: 2026-12-06
 - 적용 범위: order-service, payment-service, `.github/`
 - 관련: [로드맵 1단계](../../backlog/practical-problems.md), [API 명세](../api-spec.md), [ADR-0003 AI PR 리뷰](0003-ai-pr-review.md)
