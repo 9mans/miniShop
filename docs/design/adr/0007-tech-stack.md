@@ -167,8 +167,8 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 | 상태 | 의존성 (`build.gradle`) | 서버 | 근거 |
 |---|---|---|---|
 | ✅ | 플러그인 `java`: Gradle이 Java 코드를 컴파일하고 테스트하게 해 주는 기본 플러그인 | 둘 다 | 이 ADR 1장(Java 21), 6장(Gradle) |
-| ✅ | 플러그인 `org.springframework.boot` 4.2.0: 실행 가능한 jar 파일을 만들고 `./gradlew bootRun`으로 서버를 띄우게 해 준다 | 둘 다 | 이 ADR 2장 |
-| ✅ | 플러그인 `io.spring.dependency-management` 1.1.7: Spring Boot BOM(버전 묶음표)을 읽어서, 스타터에 버전을 적지 않아도 서로 맞는 버전을 정해 준다 | 둘 다 | 이 ADR 2장, 6장 |
+| ✅ | 플러그인 `org.springframework.boot`: 실행 가능한 jar 파일을 만들고 `./gradlew bootRun`으로 서버를 띄우게 해 준다 | 둘 다 | 이 ADR 2장 |
+| ✅ | 플러그인 `io.spring.dependency-management`: Spring Boot BOM(버전 묶음표)을 읽어서, 스타터에 버전을 적지 않아도 서로 맞는 버전을 정해 준다 | 둘 다 | 이 ADR 2장, 6장 |
 | ✅ | `spring-boot-starter-webmvc` | 둘 다 | 이 ADR 2장(Spring Boot), 7장(동기 방식 Spring MVC) |
 | ✅ | `spring-boot-starter-validation` | 둘 다 | 이 ADR 8장 |
 | ✅ | `spring-boot-starter-data-jpa` | order | 이 ADR 4장 |
@@ -178,6 +178,7 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 | ✅ | 테스트: 각 스타터의 `...-test`, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql`, `junit-platform-launcher` | 둘 다 (Testcontainers는 order) | [ADR-0001](0001-code-conventions.md) 7장 |
 
 - ✅: 지금 main의 `build.gradle`에 있다. 🟨 예정 #N: 이슈 #N의 PR에서 들어올 예정이다.
+- 버전은 적지 않는다. 버전은 `build.gradle`이 기준이다. 버전만 올리는 변경(Dependabot PR)은 새 의존성이 아니라서 이 표를 고치지 않으므로, 표에 버전을 적으면 금방 `build.gradle`과 달라진다.
 
 ## 결과
 
@@ -205,4 +206,4 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 |---|---|---|---|
 | 2026-12-06 | 7장 "의존성 추가가 없다" 문장을 바로잡음 | 틀린 사실. Boot 4에서 `RestClient` 클래스는 `spring-web`에 있지만, `RestClient.Builder` 자동 설정과 타임아웃 프로퍼티는 `spring-boot-starter-restclient`가 있어야 한다. `./gradlew dependencies`와 Maven Central로 확인 (PR #7 리뷰 N1) | #8 |
 | 2026-12-06 | 8장(Bean Validation)과 "지금 `build.gradle`에 있는 의존성과 근거" 표 추가 | 처음부터 있던 `spring-boot-starter-validation`의 근거가 어느 ADR에도 없었다 (PR #7 리뷰 N4) | #8 |
-| 2026-12-06 | 의존성 표에 "상태" 칸, "누가 언제 고치나", 플러그인 3줄(`java`, `org.springframework.boot`, `io.spring.dependency-management`) 추가 | 기능 PR을 맡은 1번 세션은 이 표를 고칠 수 없어서 고칠 사람이 없었다. 또 "새 의존성"에는 `plugins`도 들어가는데 표에 플러그인이 없었다 (3차 리뷰 R1, R2) | #13 |
+| 2026-12-06 | 의존성 표에 "상태" 칸, "누가 언제 고치나", 플러그인 3줄(`java`, `org.springframework.boot`, `io.spring.dependency-management`) 추가. 표에는 버전을 적지 않는다 | 기능 PR을 맡은 1번 세션은 이 표를 고칠 수 없어서 고칠 사람이 없었다. 또 "새 의존성"에는 `plugins`도 들어가는데 표에 플러그인이 없었다 (3차 리뷰 R1, R2). 버전은 Dependabot이 올려도 표를 고칠 사람이 없어 금방 낡는다 (PR #13 리뷰) | #13 |
