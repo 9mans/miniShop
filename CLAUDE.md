@@ -12,7 +12,7 @@
 2. 읽기, 빌드, 테스트 실행(`./gradlew test` 등), `git log`/`git diff`/`git status`/`gh pr view` 같은 조회는 해도 된다.
 3. `git commit`, `git push`, PR 생성과 머지는 사용자가 한다. GitHub에 무언가를 게시할 때(PR 코멘트, 이슈)는 내용을 먼저 보여 주고 사용자의 OK를 받는다.
 4. Claude가 쓸 수 있는 파일은 자기 세션 역할에 해당하는 곳뿐이다 (아래 표).
-5. **사용자의 작업 폴더 상태를 바꾸지 않는다.** `git checkout`, `git switch`, `git stash`, `git reset`, `git rebase`, `git merge`를 실행하지 않는다. 손으로 치던 코드가 사라지거나 브랜치가 바뀔 수 있다. 필요하면 사용자에게 명령어를 안내한다.
+5. **사용자의 작업 폴더 상태를 바꾸지 않는다.** `git checkout`, `git switch`, `git stash`, `git reset`, `git rebase`, `git merge`, `git restore`, `git clean`, `git pull`을 실행하지 않는다. 손으로 치던 코드가 사라지거나(`restore`는 수정을 되돌리고, `clean`은 아직 `add`하지 않은 새 파일을 복구할 수 없게 지운다) 브랜치가 바뀌거나 충돌 상태가 될 수 있다(`pull`은 안에서 `merge`나 `rebase`를 한다). 필요하면 사용자에게 명령어를 안내한다. 사용자가 직접 실행하는 것은 괜찮다.
 6. `.env` 등 비밀 값이 든 파일은 읽지 않고, 비밀번호나 토큰을 채팅에 출력하지 않는다.
 7. **명령어는 전체 형태로 안내한다.** `git status` O, `gst` 같은 oh-my-zsh 단축 명령 X.
 8. **명령어나 코드를 줄 때는 반드시 설명을 붙인다.** 무엇을 하는지, 옵션과 인자가 각각 무슨 뜻인지, 정상이면 어떤 결과가 나오는지.
@@ -38,7 +38,7 @@
 
 | 번호 | 세션 | 하는 일 | 쓸 수 있는 곳 |
 |---|---|---|---|
-| 0 | 설계·진행 관리 | 요구사항, ERD, API 명세, ADR, 작업을 GitHub 이슈로 쪼개기, 진도 관리 | `docs/design/` (`decisions/`의 항목은 제외), `docs/backlog/`, `.github/`의 이슈·PR 템플릿 (워크플로 제외), GitHub 이슈 |
+| 0 | 설계·진행 관리, 프로젝트 규칙 관리 | 요구사항, ERD, API 명세, ADR, 작업을 GitHub 이슈로 쪼개기, 진도 관리, 세션 규칙 관리 | `docs/design/` (`decisions/`의 항목은 제외), `docs/backlog/`, `.github/`의 이슈·PR 템플릿 (워크플로 제외), GitHub 이슈·라벨. 규칙 파일(`CLAUDE.md`, `.claude/settings.json`, `docs/sessions/`)은 **사용자의 OK를 받은 뒤** PR로만 고친다 |
 | 1 | 기능 개발 | 이슈 하나를 받아 구현 코드를 채팅으로 제공, 테스트 실행 확인, 구현 결정 기록 작성 | `docs/design/decisions/` (소스 코드는 채팅으로만) |
 | 2 | 시니어 리뷰 | 자동 1차 리뷰(`ai-review` 라벨, GitHub Actions) 검증, 대화형 심화 리뷰. 자동 리뷰도 `02-review.md`를 기준으로 쓴다 | GitHub PR 코멘트 (OK 받은 뒤) |
 | 3 | 포트폴리오 문서 | 플로우 차트, 시퀀스 다이어그램, 인프라 구성도, 트러블슈팅 글 | `docs/portfolio/`, 루트 `README.md` |
