@@ -26,6 +26,9 @@
   - 어노테이션 하나, 문법 하나(제네릭 `<T>`, 람다 `->`, 메서드 참조 `::`, `Optional`, `stream`, `record`, 접근 제어자, `static`, `final` 등)도 **처음 보는 것처럼** 설명한다.
   - "무엇을" 쓰는지보다 **"왜 필요한지, 안 쓰면 어떻게 되는지"** 를 설명한다.
   - 용어를 쓰면 바로 뒤에 쉬운 말로 풀어 준다. 예: "영속성 컨텍스트(JPA가 조회한 엔티티를 잠깐 보관하는 1차 캐시)".
+  - 업무에서 쓰는 영어 단어와 비즈니스 용어에도 익숙하지 않다. 채팅과 문서 모두, 나올 때마다 바로 뒤에 뜻을 풀어 준다.
+    - 업무용 영단어 예: 스냅샷(그 순간의 값을 복사해 둔 것), 트레이드오프(하나를 얻으면 다른 하나를 잃는 관계), 레거시(예전부터 있던 오래된 코드), 스펙(정해 둔 기능과 형식)
+    - 비즈니스 용어 예: 오버셀링(재고보다 많이 팔리는 것), 정합성(데이터끼리 서로 어긋나지 않는 상태), 멱등성(같은 요청을 여러 번 보내도 한 번 보낸 것과 결과가 같은 성질)
   - 한 번에 너무 많이 주지 않는다. 사용자가 이해했는지 확인하며 진행한다.
 
 ## 세션 구성
@@ -70,7 +73,7 @@
 - **DTO**: `record`. `{도메인}{동작}Request`, `{도메인}Response`. 요청 → 엔티티는 `toEntity()`, 엔티티 → 응답은 `static from()`. 엔티티는 서비스 밖으로 내보내지 않는다.
 - **성공 응답**: 래퍼 없이 데이터 그대로 + HTTP 상태 코드 (200/201/204). 컨트롤러는 `ResponseEntity` 반환. 목록은 `PageResponse<T>` (`content, page, size, totalElements, totalPages, hasNext`), Spring `Page`를 그대로 내보내지 않는다.
 - **에러 응답**: `{ "code", "message", "errors": [{ "field", "value", "reason" }] }`. `ErrorCode` enum + `BusinessException` + `GlobalExceptionHandler(@RestControllerAdvice)`. 검증 실패 `INVALID_INPUT`(400), 상태 충돌 409, 그 외 500은 일반 문구만.
-- **계층**: 생성자 주입(`private final` + `@RequiredArgsConstructor`). 서비스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 메서드에 `@Transactional`. Service 인터페이스/Impl 분리 안 함.
+- **계층**: 생성자 주입(`private final` + `@RequiredArgsConstructor`). 서비스는 클래스에 `@Transactional(readOnly = true)`, 쓰기 메서드에 `@Transactional`. Service는 인터페이스 없이 클래스 하나로 만든다 (구현이 하나뿐이면 Impl 분리 안 함. 구현이 둘 이상 생기는 곳에서만 인터페이스).
 - **엔티티**: `@Getter` + `@NoArgsConstructor(access = PROTECTED)` + 생성자 `@Builder`. `@Setter`, `@Data` 금지, 값 변경은 이름 있는 메서드. `IDENTITY` PK, `BaseTimeEntity`, enum은 `EnumType.STRING`.
 - **네이밍**: 서비스 메서드 `동사+대상` (`createProduct`). `get…`은 없으면 예외, `find…`는 없을 수 있음. 테이블 복수형 snake_case (`orders`, `order_items`), FK `{단수}_id`, 인덱스 `idx_{테이블}_{컬럼}`, Flyway `V{n}__{설명}.sql`. URL `/api/v1/{복수 명사}` kebab-case, 경로 변수 `{productId}`.
 - **테스트**: `// given // when // then`, `@DisplayName` 한글 문장(결과까지), 메서드명 `{메서드}_{상황}_{결과}`, AssertJ. 단위(스프링 없이) / 슬라이스(`@WebMvcTest`, `@DataJpaTest`) / 통합(`@SpringBootTest`). DB 테스트는 Testcontainers MySQL. 성공과 실패 경우를 함께 쓴다.
@@ -86,8 +89,7 @@
 - DB: MySQL 8.4 (Docker). payment-service는 처음에는 DB 없이 시작한다.
 - 서버 간 통신: RestClient
 - 설정 파일: `src/main/resources/application.yaml` (YAML, 확장자 `.yaml`)
-- 패키지: `com.minishop.orderservice`, `com.minishop.paymentservice`
-- 정리할 것: 두 서버의 `build.gradle`에 `group = 'com.miniShop'`(대문자 S)이 있다. Java 관례상 `com.minishop`으로 맞추도록 첫 이슈에서 사용자에게 안내한다.
+- 패키지: `com.minishop.orderservice`, `com.minishop.paymentservice` (`build.gradle`의 `group`도 `com.minishop`)
 
 ## 레포 구조
 

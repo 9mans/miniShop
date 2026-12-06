@@ -6,6 +6,8 @@
 
 ## 맥락
 
+> 용어: ADR(Architecture Decision Record)은 중요한 기술 결정과 그 이유를 남기는 문서다. 코드 컨벤션은 팀이 함께 지키기로 정한 코드 작성 규칙이다.
+
 - 코드는 사용자가 직접 입력하지만, 1번(기능 개발), 2번(리뷰), 4번(학습), 5번(면접) 세션이 모두 이 코드를 보고 말한다. 기준이 없으면 세션마다 다른 스타일의 코드를 주고, 리뷰 기준도 흔들린다.
 - 사용자는 기존 코드를 보고 비슷하게 따라 쓰면서 배운다. 그래서 **처음 들어간 코드가 곧 기준**이 된다. 코드가 쌓이기 전에 정해야 한다.
 - 포트폴리오라서 면접관이 이 코드를 읽는다. 국내 실무에서 흔한 모양이어야 읽기 쉽다.
@@ -27,6 +29,11 @@
 | 테스트 | given-when-then 주석, `@DisplayName` 한글 문장, AssertJ, DB 테스트는 Testcontainers MySQL |
 | 네이밍 | Java는 일반 관례, DB는 복수형 snake_case 테이블, API는 `/api/v1/{복수 명사}` |
 
+- 도메인: 회원, 상품, 주문처럼 서비스가 다루는 업무 영역
+- 계층: 요청 받기(controller), 업무 처리(service), DB 접근(repository)처럼 역할별로 나눈 층
+- 엔티티: DB 테이블 한 행과 짝을 이루는 Java 객체
+- enum: 정해진 값 몇 개만 가질 수 있는 Java 타입 (예: `ORDERED`, `CANCELED`)
+
 아래에 항목마다 자세한 규칙과 이유를 적는다.
 
 ---
@@ -37,13 +44,13 @@
 com.minishop.orderservice
 ├── OrderServiceApplication.java
 ├── global/                  여러 도메인이 같이 쓰는 것
-│   ├── config/              설정 클래스 (예: JPA Auditing 켜기)
+│   ├── config/              설정 클래스 (예: JPA Auditing 켜기. 저장·수정 시각을 자동으로 채우는 JPA 기능)
 │   ├── entity/              BaseTimeEntity (생성 시각, 수정 시각을 가진 공통 부모 클래스)
 │   ├── error/               ErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler
 │   └── response/            PageResponse
 ├── member/                  회원
 │   ├── controller/          요청을 받는 곳 (MemberController)
-│   ├── service/             비즈니스 로직 (MemberService)
+│   ├── service/             비즈니스 로직: 업무 규칙을 처리하는 코드 (MemberService)
 │   ├── repository/          DB 접근 (MemberRepository)
 │   ├── domain/              엔티티와 enum (Member, MemberStatus)
 │   └── dto/                 요청·응답 record (MemberCreateRequest, MemberResponse)
@@ -102,21 +109,21 @@ public record ProductResponse(Long id, String name, Long price) {
 - 응답: `{도메인}Response` (예: `ProductResponse`). 목록에서 일부만 보여 줄 때는 `{도메인}SummaryResponse`.
 - 각 도메인의 `dto/` 패키지에 둔다.
 - **엔티티를 응답으로 그대로 내보내지 않는다.** 컨트롤러는 엔티티를 모른다.
-- 서비스는 요청 DTO를 받고 응답 DTO를 돌려준다. 엔티티를 서비스 밖으로 내보내지 않는다. (엔티티를 트랜잭션 밖에서 다루면 생기는 문제는 2단계 OSIV 이슈에서 직접 재현한다.)
+- 서비스는 요청 DTO를 받고 응답 DTO를 돌려준다. 엔티티를 서비스 밖으로 내보내지 않는다. (엔티티를 트랜잭션(여러 DB 작업을 "모두 성공 아니면 모두 취소"로 묶는 단위) 밖에서 다루면 생기는 문제는 2단계 OSIV(요청이 끝날 때까지 DB 연결을 열어 두는 스프링 설정) 이슈에서 직접 재현한다.)
 - 요청 → 엔티티는 요청 DTO의 `toEntity()`, 엔티티 → 응답은 응답 DTO의 `static from(...)`.
 
 **왜 record인가**
 - DTO는 값을 받아서 넘기기만 하므로 값이 바뀔 일이 없다. record의 불변 성질이 딱 맞는다.
-- Lombok 없이도 짧다.
-- 스프링 부트 4가 쓰는 Jackson 3(JSON ↔ 객체 변환 라이브러리)과 Validation이 record를 그대로 지원한다.
+- Lombok(getter, 생성자 같은 반복 코드를 어노테이션으로 대신 만들어 주는 라이브러리) 없이도 짧다.
+- 스프링 부트 4가 쓰는 Jackson 3(JSON ↔ 객체 변환 라이브러리)과 Validation(입력값 검증 라이브러리)이 record를 그대로 지원한다.
 
 **왜 엔티티를 그대로 내보내지 않나**
-- 엔티티 필드 이름을 바꾸면 API 응답도 같이 바뀌어 프론트가 깨진다. DB 구조와 API 약속이 묶여 버린다.
+- 엔티티 필드 이름을 바꾸면 API 응답도 같이 바뀌어 프론트(화면을 만드는 쪽)가 깨진다. DB 구조와 API 약속이 묶여 버린다.
 - 비밀번호 같은 내보내면 안 되는 필드가 실수로 나갈 수 있다.
 - 이 문제 자체가 1단계 로드맵 항목이다.
 
 **고려한 대안**
-- Lombok 클래스 DTO (`@Getter @NoArgsConstructor class ...`): 국내 레거시 코드에 많지만, Java 21을 쓰므로 표준 문법인 record를 쓴다.
+- Lombok 클래스 DTO (`@Getter @NoArgsConstructor class ...`): 국내 레거시 코드(예전부터 있던 오래된 코드)에 많지만, Java 21을 쓰므로 표준 문법인 record를 쓴다.
 - 서비스 전용 DTO(Command)를 따로 두기: 계층을 더 엄격히 나눌 수 있지만 지금 규모에서는 클래스만 늘어난다.
 
 ---
@@ -147,7 +154,7 @@ public record ProductResponse(Long id, String name, Long price) {
 - `page`는 0부터 센다 (스프링 기본값).
 - `<T>`는 제네릭이다. "content 안에 들어갈 타입은 쓸 때 정한다"는 뜻이다. `PageResponse<ProductResponse>`라고 쓰면 content 안에 `ProductResponse`가 들어간다.
 - 스프링의 `Page` 객체를 그대로 내보내지 않는다. `Page`의 JSON 모양은 스프링 버전에 따라 바뀔 수 있어서 스프링 팀도 그대로 내보내지 말라고 안내한다.
-- 커서 페이징(2단계)을 도입할 때는 그 이슈에서 형식을 따로 정한다.
+- 커서 페이징(마지막으로 본 id 다음부터 가져오는 방식, 2단계)을 도입할 때는 그 이슈에서 형식을 따로 정한다.
 
 **HTTP 상태 코드**
 
@@ -163,12 +170,12 @@ public record ProductResponse(Long id, String name, Long price) {
 | 서버 내부 오류 | 500 Internal Server Error |
 
 **규칙**
-- 컨트롤러는 `ResponseEntity<응답 타입>`을 반환한다. `ResponseEntity`는 "상태 코드 + 헤더 + 본문"을 한꺼번에 담는 스프링 클래스다. 상태 코드를 코드에서 눈으로 바로 볼 수 있다.
+- 컨트롤러는 `ResponseEntity<응답 타입>`을 반환한다. `ResponseEntity`는 "상태 코드 + 헤더(응답에 붙는 부가 정보) + 본문"을 한꺼번에 담는 스프링 클래스다. 상태 코드를 코드에서 눈으로 바로 볼 수 있다.
 - JSON 필드 이름은 camelCase (`totalElements`). Jackson 기본값이다.
 - 날짜·시간은 `LocalDateTime`, JSON에서는 `"2026-12-05T14:30:00"` 모양(ISO-8601 국제 표준 형식).
 - 금액은 `Long`, 원 단위 정수. 원화는 소수점이 없고, `double`은 계산 오차가 생긴다.
 
-**고려한 대안: 공통 래퍼**
+**고려한 대안: 공통 래퍼** (모든 응답을 같은 모양의 겉봉투로 한 번 감싸는 방식)
 
 ```json
 { "success": true, "data": { ... }, "error": null }
@@ -207,7 +214,7 @@ public record ProductResponse(Long id, String name, Long price) {
 
 | 필드 | 뜻 | 누가 쓰나 |
 |---|---|---|
-| `code` | 바뀌지 않는 에러 이름 | 프론트가 `if (code === "OUT_OF_STOCK")`처럼 분기할 때 |
+| `code` | 바뀌지 않는 에러 이름 | 프론트가 `if (code === "OUT_OF_STOCK")`처럼 분기(조건에 따라 다른 처리)할 때 |
 | `message` | 사람이 읽는 설명. 문구는 바뀔 수 있다 | 화면에 그대로 보여 줄 때. 프론트가 이 문구로 분기하면 안 된다 |
 | `errors` | 입력 검증 실패일 때 어느 필드가 왜 틀렸는지. 그 외에는 빈 배열 `[]` | 입력 폼에 빨간 글씨 표시할 때 |
 
@@ -235,7 +242,7 @@ public record ProductResponse(Long id, String name, Long price) {
 - 500 응답의 `message`는 "서버 오류가 발생했습니다." 같은 일반 문구만 쓴다. 예외 메시지나 스택 트레이스(에러가 난 코드 위치 목록)를 응답에 넣으면 내부 구조가 밖으로 드러난다. 자세한 내용은 로그에만 남긴다.
 - 도메인 에러 코드는 `{도메인}_{상황}`으로 짓는다: `PRODUCT_NOT_FOUND`, `MEMBER_EMAIL_DUPLICATED`, `ORDER_ALREADY_CANCELED`, `OUT_OF_STOCK`(재고 부족처럼 이름만으로 분명하면 도메인 생략 가능).
 - 지금은 `ErrorCode` enum 하나에 모두 모은다. 30개가 넘는 등 너무 커지면 도메인별로 나눌지 새 ADR로 정한다.
-- **주의:** 스프링에도 `org.springframework.web.ErrorResponse`라는 같은 이름의 인터페이스가 있다. IDE가 자동으로 import할 때 우리 `global.error.ErrorResponse`인지 확인한다.
+- **주의:** 스프링에도 `org.springframework.web.ErrorResponse`라는 같은 이름의 인터페이스가 있다. IDE(IntelliJ 같은 개발 도구)가 자동으로 import할 때 우리 `global.error.ErrorResponse`인지 확인한다.
 
 **왜 이렇게 하나**
 - 에러마다 응답 모양이 다르면 프론트가 경우마다 따로 처리해야 한다.
@@ -243,7 +250,7 @@ public record ProductResponse(Long id, String name, Long price) {
 - 처리하지 못한 예외가 스프링 기본 에러 응답(모양이 다름)이나 500으로 새어 나가는 것을 막는다.
 
 **고려한 대안**
-- RFC 9457 ProblemDetail (`type`, `title`, `status`, `detail` 필드를 쓰는 국제 표준. 스프링이 기본 지원): 표준이라는 장점이 있지만 국내 실무에서는 아직 위와 같은 자체 형식이 더 흔하고, `code` 같은 필드를 따로 확장해야 한다. 나중에 바꾸기 쉽도록 `ErrorResponse`는 `GlobalExceptionHandler` 한 곳에서만 만든다.
+- RFC(인터넷 기술 표준 문서) 9457 ProblemDetail (`type`, `title`, `status`, `detail` 필드를 쓰는 국제 표준. 스프링이 기본 지원): 표준이라는 장점이 있지만 국내 실무에서는 아직 위와 같은 자체 형식이 더 흔하고, `code` 같은 필드를 따로 확장해야 한다. 나중에 바꾸기 쉽도록 `ErrorResponse`는 `GlobalExceptionHandler` 한 곳에서만 만든다.
 - 에러마다 예외 클래스 만들기 (`ProductNotFoundException` …): 클래스가 에러 수만큼 늘어난다. `ErrorCode` 하나로 구분하면 충분하다.
 
 ---
@@ -251,6 +258,8 @@ public record ProductResponse(Long id, String name, Long price) {
 ## 5. 계층별 작성 규칙
 
 **의존성 주입: 생성자 주입**
+
+의존성은 클래스가 일하려면 필요한 다른 객체다(예: 서비스에게 필요한 저장소). 의존성 주입은 그 객체를 클래스가 직접 `new`로 만들지 않고 스프링이 넣어 주는 것이다.
 
 ```java
 @Service
@@ -309,7 +318,7 @@ public class Product extends BaseTimeEntity {
 - PK는 `Long id` + `@GeneratedValue(strategy = GenerationType.IDENTITY)` (MySQL의 AUTO_INCREMENT를 쓴다는 뜻).
 - 생성 시각, 수정 시각은 `BaseTimeEntity`를 상속해서 자동으로 채운다 (JPA Auditing 기능).
 - enum 컬럼은 `@Enumerated(EnumType.STRING)`. 기본값(ORDINAL)은 enum의 순서 번호(0, 1, 2)를 저장해서, 나중에 enum 사이에 값을 하나 끼우면 기존 데이터의 뜻이 바뀐다.
-- 연관관계의 fetch 전략(LAZY/EAGER)은 2단계 N+1 이슈에서 문제를 재현한 뒤 정한다.
+- 연관관계의 fetch 전략(연관된 데이터를 실제로 쓸 때 읽을지(LAZY), 처음에 같이 읽을지(EAGER))은 2단계 N+1(목록 조회 한 번에 쿼리가 N번 더 나가는 문제) 이슈에서 문제를 재현한 뒤 정한다.
 
 **Lombok 사용 범위**
 
@@ -391,8 +400,14 @@ public class Product extends BaseTimeEntity {
 | 슬라이스 | 웹 계층만 / JPA만 | `@WebMvcTest` + `@MockitoBean` / `@DataJpaTest` + Testcontainers MySQL | 입력 검증과 에러 응답 형식, 쿼리 |
 | 통합 | 서버 전체 | `@SpringBootTest` + Testcontainers MySQL | API 하나 처음부터 끝까지, 동시성 |
 
+- JUnit 5: Java 테스트를 만들고 실행하는 기본 도구
+- AssertJ: "결과가 이 값이어야 한다"는 검증을 읽기 쉬운 문장처럼 쓰게 해 주는 라이브러리
+- Testcontainers: 테스트할 때 Docker로 진짜 MySQL을 잠깐 띄웠다가 끝나면 지워 주는 라이브러리
+- 슬라이스: 서버 전체가 아니라 한 조각(웹 계층만, JPA만)만 띄우는 테스트
+- 동시성: 여러 요청이 같은 데이터를 동시에 바꾸는 상황
+
 - DB가 필요한 테스트는 H2(메모리 DB) 대신 Testcontainers로 띄운 진짜 MySQL을 쓴다. 이유는 1단계 테스트 전략 이슈에서 직접 차이를 재현한다.
-- 가짜 빈은 `@MockitoBean`을 쓴다. 스프링 부트 4에는 `@MockBean`이 없다.
+- 가짜 빈(스프링이 관리하는 객체를 테스트용 가짜로 바꾼 것)은 `@MockitoBean`을 쓴다. 스프링 부트 4에는 `@MockBean`이 없다.
 
 **이름**
 - 테스트 클래스: `{대상 클래스}Test` (`ProductServiceTest`, `ProductControllerTest`, `ProductRepositoryTest`). 통합 테스트는 `{대상}IntegrationTest`.
