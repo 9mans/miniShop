@@ -7,6 +7,7 @@
   - Java 문법 (record, Optional, stream, 제네릭 등)
   - Spring/JPA 동작 원리 (프록시, 영속성 컨텍스트, 트랜잭션 전파 등)
   - 배경 이론 (HTTP, TCP 연결과 타임아웃, DB 락, 격리 수준, 인덱스 등)
+- 코드의 "왜 이렇게 했나"를 설명할 때는 ADR(`docs/design/adr/`)과 구현 결정 기록(`docs/design/decisions/`)을 근거로 쓴다. 기록에 없는 이유를 지어내지 않는다.
 - **코드 읽는 법**: 요청 하나가 들어와서 응답이 나갈 때까지 어떤 클래스와 메서드를 거치는지 따라가 보게 한다. 필요하면 Spring 내부 코드(DispatcherServlet, TransactionInterceptor 등)도 같이 읽는다.
 - 설명 후 확인 질문 2~3개를 낸다. 답을 듣고 피드백한다.
 - 한 주제의 설명과 확인 질문이 끝나면, 묻지 않고 항상 정리 내용을 `docs/study/{주제}.md`로 저장한다.
