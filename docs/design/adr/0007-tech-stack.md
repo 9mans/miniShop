@@ -156,17 +156,28 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 
 ### 지금 `build.gradle`에 있는 의존성과 근거
 
-"새 의존성은 근거 ADR이 있어야 한다"는 규칙([CLAUDE.md](../../../CLAUDE.md) 개발 원칙)을 지금 있는 의존성에도 맞춘 표다. 의존성을 추가하거나 뺄 때 이 표도 함께 고친다 (보완 기록).
+"새 의존성은 근거 ADR이 있어야 한다"는 규칙([CLAUDE.md](../../../CLAUDE.md) 개발 원칙)을 지금 있는 의존성에도 맞춘 표다. `plugins`와 `dependencies`의 모든 줄을 적는다.
 
-| 의존성 (`build.gradle`) | 서버 | 근거 |
-|---|---|---|
-| `spring-boot-starter-webmvc` | 둘 다 | 이 ADR 2장(Spring Boot), 7장(동기 방식 Spring MVC) |
-| `spring-boot-starter-validation` | 둘 다 | 이 ADR 8장 |
-| `spring-boot-starter-data-jpa` | order | 이 ADR 4장 |
-| `spring-boot-starter-flyway`, `flyway-mysql` | order | 이 ADR 5장 (`flyway-mysql`은 Flyway가 MySQL을 다루기 위한 부속) |
-| `mysql-connector-j` | order | 이 ADR 3장 (Java가 MySQL에 접속하는 JDBC 드라이버) |
-| `lombok` | 둘 다 | [ADR-0001](0001-code-conventions.md) 5장 |
-| 테스트: 각 스타터의 `...-test`, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql`, `junit-platform-launcher` | 둘 다 (Testcontainers는 order) | [ADR-0001](0001-code-conventions.md) 7장 |
+**누가 언제 고치나** (2차·3차 리뷰 R1에서 정함)
+- 0번 세션이 **이슈를 만들 때**, 그 이슈가 넣을 새 의존성을 "🟨 예정 #이슈번호"로 먼저 적는다. 기능 PR은 1번 세션이 맡는데 1번은 이 파일을 고칠 수 없어서, 이슈를 만들며 새 의존성을 이미 아는 0번이 맡는다.
+- 그 이슈의 PR이 머지되면 0번이 ✅로 바꾼다 (로드맵의 ⬜ → 🟨 → ✅와 같은 때).
+- 구현 중에 이슈에 없던 의존성이 필요해지면, 1번 세션이 코드를 주기 전에 알리고 0번이 줄을 추가한다. 이슈를 포기하면 0번이 예정 줄을 지운다.
+- 의존성을 빼는 PR이 머지되면 0번이 줄을 지운다.
+
+| 상태 | 의존성 (`build.gradle`) | 서버 | 근거 |
+|---|---|---|---|
+| ✅ | 플러그인 `java`: Gradle이 Java 코드를 컴파일하고 테스트하게 해 주는 기본 플러그인 | 둘 다 | 이 ADR 1장(Java 21), 6장(Gradle) |
+| ✅ | 플러그인 `org.springframework.boot` 4.2.0: 실행 가능한 jar 파일을 만들고 `./gradlew bootRun`으로 서버를 띄우게 해 준다 | 둘 다 | 이 ADR 2장 |
+| ✅ | 플러그인 `io.spring.dependency-management` 1.1.7: Spring Boot BOM(버전 묶음표)을 읽어서, 스타터에 버전을 적지 않아도 서로 맞는 버전을 정해 준다 | 둘 다 | 이 ADR 2장, 6장 |
+| ✅ | `spring-boot-starter-webmvc` | 둘 다 | 이 ADR 2장(Spring Boot), 7장(동기 방식 Spring MVC) |
+| ✅ | `spring-boot-starter-validation` | 둘 다 | 이 ADR 8장 |
+| ✅ | `spring-boot-starter-data-jpa` | order | 이 ADR 4장 |
+| ✅ | `spring-boot-starter-flyway`, `flyway-mysql` | order | 이 ADR 5장 (`flyway-mysql`은 Flyway가 MySQL을 다루기 위한 부속) |
+| ✅ | `mysql-connector-j` | order | 이 ADR 3장 (Java가 MySQL에 접속하는 JDBC 드라이버) |
+| ✅ | `lombok` | 둘 다 | [ADR-0001](0001-code-conventions.md) 5장 |
+| ✅ | 테스트: 각 스타터의 `...-test`, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql`, `junit-platform-launcher` | 둘 다 (Testcontainers는 order) | [ADR-0001](0001-code-conventions.md) 7장 |
+
+- ✅: 지금 main의 `build.gradle`에 있다. 🟨 예정 #N: 이슈 #N의 PR에서 들어올 예정이다.
 
 ## 결과
 
@@ -194,3 +205,4 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 |---|---|---|---|
 | 2026-12-06 | 7장 "의존성 추가가 없다" 문장을 바로잡음 | 틀린 사실. Boot 4에서 `RestClient` 클래스는 `spring-web`에 있지만, `RestClient.Builder` 자동 설정과 타임아웃 프로퍼티는 `spring-boot-starter-restclient`가 있어야 한다. `./gradlew dependencies`와 Maven Central로 확인 (PR #7 리뷰 N1) | #8 |
 | 2026-12-06 | 8장(Bean Validation)과 "지금 `build.gradle`에 있는 의존성과 근거" 표 추가 | 처음부터 있던 `spring-boot-starter-validation`의 근거가 어느 ADR에도 없었다 (PR #7 리뷰 N4) | #8 |
+| 2026-12-06 | 의존성 표에 "상태" 칸, "누가 언제 고치나", 플러그인 3줄(`java`, `org.springframework.boot`, `io.spring.dependency-management`) 추가 | 기능 PR을 맡은 1번 세션은 이 표를 고칠 수 없어서 고칠 사람이 없었다. 또 "새 의존성"에는 `plugins`도 들어가는데 표에 플러그인이 없었다 (3차 리뷰 R1, R2) | #13 |
