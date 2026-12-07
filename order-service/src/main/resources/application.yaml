@@ -1,3 +1,6 @@
 spring:
   application:
     name: order-service
+  profiles:
+    default: local
+    
