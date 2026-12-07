@@ -4,7 +4,7 @@
 
 ## 아무 프로필도 지정하지 않으면 `local` 프로필로 뜬다 (`spring.profiles.default`)
 
-- 이슈 / PR: #17 / PR #(PR을 만든 뒤 채운다)
+- 이슈 / PR: #17 / PR #18
 - 날짜: 2026-12-07
 - 코드: `order-service/src/main/resources/application.yaml` (`spring.profiles.default`), `order-service/src/main/resources/application-local.yaml`
 
@@ -39,7 +39,7 @@
 
 ## 로컬 비밀 값은 루트 `.env` 하나를 Docker Compose와 스프링이 함께 읽는다
 
-- 이슈 / PR: #17 / PR #(PR을 만든 뒤 채운다)
+- 이슈 / PR: #17 / PR #18
 - 날짜: 2026-12-07
 - 코드: `docker-compose.yml` (`environment`), `.env.example`, `order-service/src/main/resources/application-local.yaml` (`spring.config.import`, `${MYSQL_...}`)
 
@@ -67,7 +67,7 @@ DB 비밀번호를 git에 올라가는 파일에 적지 않으려면 어디에 �
 
 ## 시간대는 JVM, MySQL, JDBC 연결 모두 Asia/Seoul(+09:00)로 맞춘다
 
-- 이슈 / PR: #17 / PR #(PR을 만든 뒤 채운다)
+- 이슈 / PR: #17 / PR #18
 - 날짜: 2026-12-07
 - 코드: `docker-compose.yml` (`--default-time-zone=+09:00`), `order-service/src/main/resources/application-local.yaml` (`connectionTimeZone=Asia/Seoul`), `order-service/src/test/java/com/minishop/orderservice/TestcontainersConfiguration.java` (`withCommand`), JVM은 다음 항목
 
@@ -98,7 +98,7 @@ DB 비밀번호를 git에 올라가는 파일에 적지 않으려면 어디에 �
 
 ## JVM 시간대는 `main()`에서 정하고, 테스트 JVM은 Gradle `systemProperty`로 정한다
 
-- 이슈 / PR: #17 / PR #(PR을 만든 뒤 채운다)
+- 이슈 / PR: #17 / PR #18
 - 날짜: 2026-12-07
 - 코드: `order-service/src/main/java/com/minishop/orderservice/OrderServiceApplication.java` (`main`), `order-service/build.gradle` (`tasks.named('test')`), `order-service/src/test/java/com/minishop/orderservice/TimeZoneIntegrationTest.java`
 
