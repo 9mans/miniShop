@@ -1,8 +1,19 @@
 # Gradle 기초: order-service의 `build.gradle` 읽기
 
-- 기준 코드: `main`의 `order-service/` (PR #14 머지 시점). payment-service도 구조가 같다.
+- 기준: `main` (PR #14 머지 시점)의 `order-service/`. payment-service도 구조가 같다 (DB 관련 의존성만 없다).
 - 확인 환경: Gradle 9.9.3 (Wrapper), JDK 21 (Temurin), Spring Boot 4.2.0
 - 이 문서의 실행 결과는 2026-12-07에 order-service 폴더에서 직접 실행해 확인한 것이다.
+
+### 이 문서가 다루는 실제 코드
+
+| 파일 | 언제 들어왔나 |
+|---|---|
+| `order-service/build.gradle` (1~44줄 전체) | 프로젝트 생성 커밋 `e969ec5` (PR 없이 main에 직접). 7줄 `group`만 PR #5의 커밋 `2ed3ef5`에서 바뀜 |
+| `order-service/settings.gradle` (1줄) | 커밋 `e969ec5` |
+| `order-service/gradle/wrapper/gradle-wrapper.properties` (3줄 `distributionUrl`) | 커밋 `e969ec5` |
+| `order-service/gradlew` (213줄 `-jar ".../gradle-wrapper.jar"`) | 커밋 `e969ec5` |
+
+"왜 이렇게 정했나"의 근거 문서: [ADR-0006 모노레포, 서버별 빌드](../design/adr/0006-monorepo.md), [ADR-0007 기술 스택](../design/adr/0007-tech-stack.md) (6장 Gradle, "지금 `build.gradle`에 있는 의존성과 근거" 표). 기록에 이유가 없는 설정은 "생성 도구가 넣은 그대로"라고 밝히고, 그 설정이 **일반적으로** 하는 일만 설명한다.
 
 ## 목차
 
@@ -219,7 +230,11 @@ miniShop/                            miniShop/
 
 그래서 `implementation`, `compileOnly`, `runtimeOnly`는 **이름이 다른 메서드**다. 블록 안에 블록이 들어갈 수도 있다 (`java { toolchain { ... } }`).
 
-같은 일을 Kotlin으로 쓰는 `build.gradle.kts`도 있다. 우리는 국내에서 더 흔한 Groovy를 골랐다 ([ADR-0007](../design/adr/0007-tech-stack.md) 6장).
+같은 일을 Kotlin으로 쓰는 `build.gradle.kts`도 있다. [ADR-0007](../design/adr/0007-tech-stack.md) 6장에 적힌 선택 이유는 이렇다.
+
+- Maven이 아닌 이유: XML이 길고, 국내 새 프로젝트는 Gradle이 많다.
+- Kotlin DSL이 아닌 이유: IDE 자동 완성은 Kotlin이 더 잘 되지만, 국내 예제와 블로그는 Groovy가 더 많다.
+- 감수한 것: Groovy는 **실행해 봐야 오타를 안다.** 따옴표 하나, 괄호 하나로 빌드가 깨지고 에러 메시지가 길다. 그래서 `./gradlew dependencies`로 실제로 들어간 라이브러리를 확인하는 습관을 들이기로 했다.
 
 📚 [Groovy DSL 문법 기초](https://docs.gradle.org/current/userguide/groovy_build_script_primer.html)
 
@@ -228,6 +243,8 @@ miniShop/                            miniShop/
 여기부터는 `order-service/build.gradle`을 위에서부터 한 블록씩 읽는다.
 
 ## 7. `plugins`: 기능 추가하기
+
+`order-service/build.gradle:1-5`
 
 ```groovy
 plugins {
@@ -248,6 +265,7 @@ Gradle 자체는 Java를 모른다. **플러그인**(Gradle에 기능을 끼워 
 - `id '...'`는 문법 ②(괄호 생략 호출)다. `version '4.2.0'`도 이어서 붙는 호출이다.
 - `java` 플러그인은 Gradle에 내장돼 있어서 버전이 없다. 나머지 둘은 밖에서 받아 오므로 버전을 적는다.
 - **Spring Boot 버전을 바꾸는 곳이 바로 `org.springframework.boot` 플러그인 버전**이다.
+- 세 플러그인의 근거는 [ADR-0007](../design/adr/0007-tech-stack.md)의 의존성 표에 있다 (1장 Java 21, 2장 Spring Boot, 6장 Gradle).
 
 ### 버전 생략이 되는 원리
 
@@ -273,6 +291,8 @@ build/libs/
 
 ## 8. `group`, `version`, `description`
 
+`order-service/build.gradle:7-9`
+
 ```groovy
 group = 'com.minishop'
 version = '0.0.1-SNAPSHOT'
@@ -288,16 +308,24 @@ description = 'order-service'
 | `version` | 버전. `-SNAPSHOT`은 "아직 개발 중, 확정 아님"이라는 관례 | `0.0.1-SNAPSHOT` |
 | `description` | 설명. 빌드에는 영향 없음 | `order-service` |
 
-### `com.miniShop` → `com.minishop`으로 바꾼 이유 (커밋 `2ed3ef5`)
+### `com.miniShop` → `com.minishop`으로 바꾼 이유 (PR #5, 커밋 `2ed3ef5`)
 
-- Java 관례상 패키지 이름과 group은 **모두 소문자**로 쓴다. 대소문자를 구분하지 않는 OS(Mac, Windows의 기본 설정)에서 폴더 이름 충돌이 생길 수 있기 때문이다.
-- 실제 코드의 패키지는 처음부터 `com.minishop.orderservice`(소문자)였다. group만 대문자 S라서 서로 어긋나 있던 걸 맞췄다.
+```diff
+-group = 'com.miniShop'
++group = 'com.minishop'
+```
+
+- 기록된 이유: [CLAUDE.md](../../CLAUDE.md) 기술 스택의 "정리할 것"에 "Java 관례상 `com.minishop`으로 맞춘다"고 적혀 있다.
+- 그 관례: Java 언어 명세(JLS 6.1)는 패키지 이름을 **소문자**로 쓰라고 권한다. group도 보통 패키지 앞부분과 같게 쓴다.
+- 실제 코드의 패키지는 처음부터 `com.minishop.orderservice`(소문자)였다 (`order-service/src/main/java/com/minishop/orderservice/OrderServiceApplication.java`). group만 대문자 S라서 서로 어긋나 있던 걸 맞췄다.
 - **이 변경으로 동작이 바뀌는 것은 없다.** `group`은 이 프로젝트를 라이브러리로 배포(publish)할 때 쓰이는 이름이고, 우리는 서버를 배포할 뿐 라이브러리로 내놓지 않는다. 일관성을 맞춘 정리 작업이다.
 - 주의: `group`은 Java **패키지**를 정하지 않는다. 패키지는 `.java` 파일 맨 위의 `package com.minishop.orderservice;`와 폴더 구조가 정한다.
 
 📚 [Java 이름 관례 (JLS 6.1)](https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.1)
 
 ## 9. `java { toolchain }`: 어떤 JDK로 컴파일하나
+
+`order-service/build.gradle:11-15` (근거: [ADR-0007](../design/adr/0007-tech-stack.md) 1장 Java 21)
 
 ```groovy
 java {
@@ -317,6 +345,8 @@ java {
 
 ## 10. `repositories`: 어디서 받아 오나
 
+`order-service/build.gradle:17-19`
+
 ```groovy
 repositories {
     mavenCentral()
@@ -328,6 +358,8 @@ repositories {
 - 없으면: `Cannot resolve external dependency ... because no repositories are defined` 에러로 의존성을 하나도 못 받는다.
 
 ## 11. `dependencies`: 무엇을, 언제 쓰나
+
+`order-service/build.gradle:21-40`. 의존성마다 "왜 넣었나"는 [ADR-0007의 "지금 `build.gradle`에 있는 의존성과 근거" 표](../design/adr/0007-tech-stack.md)가 기준이다. 새 의존성은 근거 ADR이 있어야 하고, 이 표는 0번 세션이 관리한다.
 
 ### 좌표 읽기
 
@@ -371,9 +403,11 @@ compileClasspath (컴파일용)          runtimeClasspath (실행용)
 
 ### MySQL 드라이버는 왜 `runtimeOnly`인가
 
-- 우리 코드는 JPA와 JDBC(Java 표준 DB 접속 규격)의 **인터페이스**만 보고 짠다. "MySQL 전용 클래스"를 직접 import하지 않는다.
-- 실제로 MySQL과 통신하는 구현체(드라이버)는 실행할 때만 있으면 된다.
-- 컴파일 클래스패스에 없으니 실수로 MySQL 전용 클래스를 import하면 컴파일 에러가 난다. DB를 바꿔도 코드가 덜 흔들리게 막아 주는 효과가 있다.
+- 이 줄(`build.gradle:28`)은 프로젝트 생성 커밋 `e969ec5`에서 생성 도구가 넣은 그대로다. `runtimeOnly`를 고른 이유를 따로 적은 기록은 없다. MySQL을 쓰는 근거만 [ADR-0007](../design/adr/0007-tech-stack.md) 3장에 있다.
+- 일반적으로 드라이버를 `runtimeOnly`로 두는 이유는 이렇다.
+  - 우리 코드는 JPA와 JDBC(Java 표준 DB 접속 규격)의 **인터페이스**만 보고 짠다. "MySQL 전용 클래스"를 직접 import하지 않는다.
+  - 실제로 MySQL과 통신하는 구현체(드라이버)는 실행할 때만 있으면 된다.
+  - 컴파일 클래스패스에 없으니 실수로 MySQL 전용 클래스를 import하면 컴파일 에러가 난다. 코드가 특정 DB에 묶이는 것을 막아 준다.
 
 ### 우리 의존성 한 줄씩
 
@@ -395,6 +429,8 @@ compileClasspath (컴파일용)          runtimeClasspath (실행용)
 📚 [Java 라이브러리 의존성 종류](https://docs.gradle.org/current/userguide/java_plugin.html#sec:java_plugin_and_dependency_management), [Spring Boot 4.0 마이그레이션 가이드](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide) (스타터 이름 변경)
 
 ## 12. `tasks.named('test')`: JUnit 5로 테스트 실행
+
+`order-service/build.gradle:42-44`
 
 ```groovy
 tasks.named('test') {
