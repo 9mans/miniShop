@@ -1,7 +1,7 @@
 # 아키텍처 예습: 서버를 어떻게 나누고, 코드를 어디에 두나
 
 - 기준: `main` (PR #14 머지 시점)
-- 앞 주제: [gradle.md](gradle.md) 5장(멀티 모듈), [spring-boot-basics.md](spring-boot-basics.md), [stage1-prep.md](stage1-prep.md) (계층, 트랜잭션 맛보기, 도메인 참조 방향)
+- 앞 주제: [01-gradle.md](01-gradle.md) 5장(멀티 모듈), [02-spring-boot-basics.md](02-spring-boot-basics.md), [03-stage1-prep.md](03-stage1-prep.md) (계층, 트랜잭션 맛보기, 도메인 참조 방향)
 - 이번 주제에서 빼는 것: `@Transactional`이 **어떻게** 동작하는지(프록시), 락과 격리 수준(4단계), RestClient 코드(5단계). 이 문서는 "왜 이런 구조인가"를 다룬다.
 
 ## ⚠️ 이 문서는 예습이다
@@ -39,7 +39,7 @@
 
 ## 1. 먼저: 두 축을 구분하기
 
-이 주제에는 비슷하게 들리는 결정이 두 개 있다. Gradle 주제 때 섞였던 부분이라 먼저 나눠 둔다 ([gradle-qna.md](gradle-qna.md)).
+이 주제에는 비슷하게 들리는 결정이 두 개 있다. Gradle 주제 때 섞였던 부분이라 먼저 나눠 둔다 ([01-gradle-qna.md](01-gradle-qna.md)).
 
 | 축 | 질문 | 선택지 | 우리 결정 | 근거 |
 |---|---|---|---|---|
@@ -110,7 +110,7 @@
 ```
 
 - **정합성**: 데이터끼리 서로 어긋나지 않는 상태.
-- 스프링에서는 서비스 메서드에 `@Transactional`을 붙이면 그 메서드 안의 DB 작업이 한 트랜잭션으로 묶인다 ([stage1-prep.md](stage1-prep.md) 4장). 어떻게 그게 가능한지(프록시)는 4단계 "@Transactional 동작 원리" 이슈 이후에 다룬다.
+- 스프링에서는 서비스 메서드에 `@Transactional`을 붙이면 그 메서드 안의 DB 작업이 한 트랜잭션으로 묶인다 ([03-stage1-prep.md](03-stage1-prep.md) 4장). 어떻게 그게 가능한지(프록시)는 4단계 "@Transactional 동작 원리" 이슈 이후에 다룬다.
 
 ### 핵심 조건: **같은 DB** 안이어야 한다
 
@@ -150,7 +150,7 @@ DB 트랜잭션은 **DB 하나가** 보장해 준다. 주문 테이블과 상품
 ```
 
 - **PG사(Payment Gateway, 결제 대행사)**: 카드 결제를 대신 처리해 주는 회사. 실제 쇼핑몰은 결제를 직접 처리하지 않고 PG사 서버를 API로 부른다.
-- 회원·상품·주문·재고는 한 서버 안에서 **패키지(도메인별 폴더)로만** 나눈다 ([stage1-prep.md](stage1-prep.md) 5장).
+- 회원·상품·주문·재고는 한 서버 안에서 **패키지(도메인별 폴더)로만** 나눈다 ([03-stage1-prep.md](03-stage1-prep.md) 5장).
 - 이 구조를 **MSA라고 부르지 않는다.** README와 포트폴리오에도 "주문 서버 + 외부 결제 서버를 흉내 낸 서버"로 적는다.
 
 ### 왜 이렇게 나눴나: 두 가지 이유가 반대 방향을 가리킨다
@@ -295,7 +295,7 @@ PaymentResult r = paymentClient.pay(orderId, 89000);   // HTTP 요청 → 네트
 ```
 
 - 엉키면 생기는 문제: 나중에 서버를 나누려 할 때 뒤엉킨 코드는 나눌 수 없다. 먼저 엉킨 곳을 풀어야 한다.
-- 지키는 방법: 2번 리뷰와 AI 리뷰가 반대 방향 참조를 지적한다. [ADR-0001](../design/adr/0001-code-conventions.md) 1장의 규칙과 같다 ([stage1-prep.md](stage1-prep.md) 5장).
+- 지키는 방법: 2번 리뷰와 AI 리뷰가 반대 방향 참조를 지적한다. [ADR-0001](../design/adr/0001-code-conventions.md) 1장의 규칙과 같다 ([03-stage1-prep.md](03-stage1-prep.md) 5장).
 - 이 규칙이 있으면 **패키지 경계가 곧 나중의 서버 경계**가 된다. "지금은 안 나누지만, 나눌 수 있게는 해 둔다"는 생각이다.
 
 ## 10. 레포와 빌드: 모노레포, 폴리레포, 멀티 모듈 (ADR-0006)
@@ -308,7 +308,7 @@ PaymentResult r = paymentClient.pay(orderId, 89000);   // HTTP 요청 → 네트
 |---|---|
 | 모노레포 | 여러 서버(프로젝트)의 코드를 **레포 하나**에 함께 두는 방식 |
 | 폴리레포 | 서버마다 **레포를 따로** 두는 방식 |
-| Gradle 멀티 모듈 | 최상위 `settings.gradle` 하나에 여러 프로젝트를 묶어 **한 번에 빌드**하는 방식 ([gradle.md](gradle.md) 5장) |
+| Gradle 멀티 모듈 | 최상위 `settings.gradle` 하나에 여러 프로젝트를 묶어 **한 번에 빌드**하는 방식 ([01-gradle.md](01-gradle.md) 5장) |
 
 ### 결정 (머지된 구조로 확인 가능)
 

@@ -1,7 +1,7 @@
 # 스프링과 스프링 부트 기초: 서버 한 대가 뜨기까지
 
 - 기준: `main` (PR #14 머지 시점). Spring Boot 4.2.0, Java 21
-- 앞 주제: [gradle.md](gradle.md) (컴파일, 클래스패스, 스타터 의존성)
+- 앞 주제: [01-gradle.md](01-gradle.md) (컴파일, 클래스패스, 스타터 의존성)
 - 이번 주제에서 빼는 것: 프록시와 AOP(`@Transactional`의 원리), JPA 원리. 관련 코드가 머지되면 따로 다룬다 ([progress.md](progress.md)).
 
 ### 이 문서가 다루는 실제 코드
@@ -18,6 +18,11 @@
 모두 프로젝트를 만들 때 생성 도구(Spring Initializr 같은 프로젝트 생성기)가 넣은 뼈대다. PR을 거친 기능 코드는 아직 없다.
 
 "왜 이렇게 정했나"의 근거: [ADR-0001](../design/adr/0001-code-conventions.md) 5장(생성자 주입), [ADR-0007](../design/adr/0007-tech-stack.md) 2장(Spring Boot 4).
+
+> **PR #18 이후 바뀐 사실 (2026-12-09 덧붙임).** 이 문서는 PR #14 시점에 썼다. PR #18(이슈 #17)로 아래가 바뀌었다. 본문의 그때 기록은 그대로 두고, 해당 장에 "PR #18 이후" 안내를 붙였다.
+> - order-service는 이제 `bootRun`으로 **뜬다.** 프로필을 지정하지 않으면 `local` 프로필로 떠서 `application-local.yaml`의 DB 주소로 Docker의 MySQL에 접속한다 ([06-spring-profiles.md](06-spring-profiles.md)). 단, Docker로 MySQL을 먼저 띄워야 한다 ([05-docker-compose.md](05-docker-compose.md)).
+> - payment-service 포트는 8080 → **8081** (`payment-service/src/main/resources/application.yaml:5-6`).
+> - 테스트용 MySQL은 `mysql:latest` → **`mysql:8.4`** (`TestcontainersConfiguration.java:15`).
 
 ADR-0001에서 옮긴 **예시 코드**(`ProductService` 등)는 아직 머지되지 않은 **예정 코드**다. 개념 설명용으로만 쓴다.
 
@@ -112,7 +117,7 @@ client.pay(1000);                                 // 쓰는 코드는 똑같다
 - 어노테이션 자체는 아무 일도 하지 않는다. **그 표시를 읽는 프로그램**(스프링, JUnit, Lombok)이 보고 행동한다.
   - JUnit은 `@Test`가 붙은 메서드를 찾아 실행한다.
   - 스프링은 `@Service`가 붙은 클래스를 찾아 객체로 만든다 (4장).
-  - Lombok은 `@Getter`를 보고 컴파일 중에 getter 코드를 만든다 ([gradle.md](gradle.md) 11장).
+  - Lombok은 `@Getter`를 보고 컴파일 중에 getter 코드를 만든다 ([01-gradle.md](01-gradle.md) 11장).
 
 ### ⑤ `static`과 `main`
 
@@ -242,7 +247,7 @@ public class ProductService {
 }
 ```
 
-- `@RequiredArgsConstructor`: Lombok이 **컴파일 중에** `final` 필드를 모두 받는 생성자를 만들어 넣는다 ([gradle.md](gradle.md) 11장의 `annotationProcessor`).
+- `@RequiredArgsConstructor`: Lombok이 **컴파일 중에** `final` 필드를 모두 받는 생성자를 만들어 넣는다 ([01-gradle.md](01-gradle.md) 11장의 `annotationProcessor`).
 - 컴파일된 결과는 위 ① 생성자 주입과 **똑같다.** 생성자를 손으로 쓰는 수고만 덜어 준다.
 
 📚 [Spring Framework: 의존성 주입](https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html)
@@ -308,6 +313,8 @@ class TestcontainersConfiguration {
 | `@Configuration` + `@Bean` | **남이 만든 클래스**, 또는 만들 때 설정이 필요한 객체 | `MySQLContainer`, `RestClient` |
 
 > 참고: `mysql:latest`는 생성 도구가 넣은 값이다. [ADR-0007](../design/adr/0007-tech-stack.md) 3장은 테스트도 MySQL 8.4를 쓰기로 했다. 버전을 맞추는 건 기능 개발 이슈에서 할 일이다.
+>
+> **PR #18 이후:** `mysql:8.4`로 고정했고, `.withCommand(...)`로 Docker Compose와 같은 MySQL 옵션을 준다 ([05-docker-compose.md](05-docker-compose.md) 11장).
 
 📚 [Spring Framework: @Bean과 @Configuration](https://docs.spring.io/spring-framework/reference/core/beans/java/basic-concepts.html)
 
@@ -317,7 +324,7 @@ class TestcontainersConfiguration {
 |---|---|---|
 | 정체 | IoC 컨테이너, DI, Spring MVC, 트랜잭션 등 **기능 모음** | 스프링을 **쉽게 시작하고 실행하게 해 주는 도구** |
 | 설정 | 필요한 빈(DB 연결, 웹 설정 등)을 개발자가 하나하나 등록 | **자동 설정**: 의존성을 보고 필요한 빈을 알아서 등록 (8장) |
-| 의존성 | 라이브러리마다 서로 맞는 버전을 직접 찾아 적음 | **스타터 + BOM**: 묶음 하나만 적으면 맞는 버전으로 (9장, [gradle.md](gradle.md) 7장) |
+| 의존성 | 라이브러리마다 서로 맞는 버전을 직접 찾아 적음 | **스타터 + BOM**: 묶음 하나만 적으면 맞는 버전으로 (9장, [01-gradle.md](01-gradle.md) 7장) |
 | 실행 | 톰캣(웹 서버)을 따로 설치하고 그 안에 프로그램을 올림 | **내장 톰캣**: `java -jar` 하나로 서버가 뜬다 |
 | 설정 값 | 코드나 XML 파일에 흩어짐 | `application.yaml` 한 곳 (10장) |
 
@@ -380,7 +387,7 @@ payment-service의 `PaymentServiceApplication.java`도 이름과 패키지만 �
 | `@ConditionalOnMissingBean` | 개발자가 같은 타입의 빈을 **안 만들었으면** | 내가 `ObjectMapper` 빈을 직접 만들면 → 부트는 자기 것을 안 만든다 |
 | `@ConditionalOnProperty` | 설정 값이 이렇게 **되어 있으면** | `spring.flyway.enabled=false`면 → Flyway를 안 돌린다 |
 
-- **"클래스패스에 무엇이 있느냐"** 가 가장 큰 조건이다. 그래서 [gradle.md](gradle.md)에서 배운 **의존성(스타터)** 이 곧 **어떤 기능이 켜지느냐**를 정한다.
+- **"클래스패스에 무엇이 있느냐"** 가 가장 큰 조건이다. 그래서 [01-gradle.md](01-gradle.md)에서 배운 **의존성(스타터)** 이 곧 **어떤 기능이 켜지느냐**를 정한다.
 - `@ConditionalOnMissingBean` 덕분에 **내가 만든 빈이 항상 이긴다.** 자동 설정은 "개발자가 안 만들었을 때만 기본값을 채워 주는" 방식이다.
 
 ### 우리 두 서버에 대입하면
@@ -406,6 +413,8 @@ Reason: Failed to determine a suitable driver class
 
 - 뜻: "JPA 스타터가 있어서 DB 연결(DataSource)을 만들려고 했는데, 접속할 주소(url)가 없다."
 - 고장이 아니라 **자동 설정이 의존성을 보고 일하려 했다는 증거**다. DB 주소는 1단계(Docker로 MySQL 띄우기)에서 `application.yaml`에 넣게 된다.
+
+> **PR #18 이후:** DB 주소는 `application.yaml`이 아니라 **`application-local.yaml`** 에 들어갔다. 기본 프로필이 `local`이라 그냥 `bootRun`하면 이 파일을 읽어서 뜬다. 지금도 이 오류를 다시 볼 수 있다: `--spring.profiles.active=prod`로 띄우면 `local` 파일을 안 읽어서 똑같이 멈춘다 (2026-12-09 확인, [06-spring-profiles.md](06-spring-profiles.md) 5장). payment-service 포트는 8081로 바뀌었다.
 
 ### 무엇이 켜졌는지 보는 법
 
@@ -442,7 +451,7 @@ runtimeOnly 'com.mysql:mysql-connector-j'
 ```
 
 - Boot 4에서는 스타터와 자동 설정이 **기능별로 잘게 나뉘었다.** Boot 3의 `spring-boot-starter-web`이 Boot 4에서는 `spring-boot-starter-webmvc`다. 인터넷 예제의 스타터 이름을 그대로 쓰면 안 되는 이유다 ([ADR-0007](../design/adr/0007-tech-stack.md) 2장).
-- 스타터가 실제로 무엇을 끌고 오는지는 이 명령으로 본다 ([gradle.md](gradle.md) 13장).
+- 스타터가 실제로 무엇을 끌고 오는지는 이 명령으로 본다 ([01-gradle.md](01-gradle.md) 13장).
 
 ```bash
 ./gradlew dependencies --configuration runtimeClasspath
@@ -472,7 +481,7 @@ spring:
 | 설정 키 (예시) | 바꾸는 것 |
 |---|---|
 | `server.port: 9090` | 내장 톰캣 포트 (기본 8080) |
-| `spring.datasource.url: jdbc:mysql://...` | DataSource가 접속할 DB 주소 (8장에서 빠져서 order-service가 안 뜨는 그 값) |
+| `spring.datasource.url: jdbc:mysql://...` | DataSource가 접속할 DB 주소 (8장에서 빠져서 order-service가 안 뜨는 그 값. PR #18에서 `application-local.yaml`에 들어갔다) |
 
 - 같은 키를 실행 인자(`--server.port=9090`, 7장의 `args`)나 환경 변수로도 줄 수 있다. 여러 곳에 있으면 정해진 우선순위대로 하나가 이긴다.
 - 비밀번호 같은 비밀 값은 이 파일에 직접 쓰지 않는다 (CLAUDE.md 규칙 6, `.env`).
@@ -500,6 +509,7 @@ class OrderServiceApplicationTests {
   - 테스트가 시작되면 **Docker로 MySQL 컨테이너를 띄운다** (Docker가 켜져 있어야 한다).
   - `@ServiceConnection`: 스프링 부트가 그 컨테이너의 주소, 계정을 읽어서 **DataSource 설정에 자동으로 넣는다.**
   - 그래서 `application.yaml`에 DB 주소가 없어도 **테스트에서는** order-service 컨테이너가 뜬다. 8장에서 `bootRun`이 실패하는 것과 비교해 보면 자동 설정이 "필요한 값만 채워지면 동작한다"는 걸 알 수 있다.
+  - **PR #18 이후:** 테스트도 기본 프로필 `local`로 떠서 `application-local.yaml`을 읽는다. 그래도 DB 접속 정보는 `@ServiceConnection`이 테스트용 MySQL로 **덮어쓴다** ([06-spring-profiles.md](06-spring-profiles.md) 8장).
 
 📚 [Spring Boot: 테스트](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html), [Testcontainers 서비스 연결](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html)
 
@@ -525,6 +535,8 @@ SpringApplication.run(OrderServiceApplication.class, args)   ← 7장
 
 지금 order-service는 ⑤에서 DataSource 빈을 만들다가 DB 주소가 없어 멈춘다 (8장). payment-service는 ⑦까지 간다.
 
+> **PR #18 이후:** ① 앞에 "설정 값 모으기와 프로필 결정" 단계가 있고, 거기서 `application-local.yaml`을 읽으므로 order-service도 ⑦까지 간다 ([06-spring-profiles.md](06-spring-profiles.md) 10장).
+
 실제 로그에서 보이는 순서: order-service도 `Tomcat initialized with port 8080`(톰캣 **준비**)까지는 찍히고 그 뒤에 실패한다. 톰캣은 ② 단계 즈음에 먼저 만들어 두고, 모든 빈이 만들어진 뒤에야 `Tomcat started`(요청 받기 **시작**)로 넘어간다. 그래서 빈 하나라도 실패하면 서버는 요청을 받기 전에 꺼진다.
 
 ## 13. 직접 해 보기
@@ -536,7 +548,7 @@ SpringApplication.run(OrderServiceApplication.class, args)   ← 7장
 ```bash
 ./gradlew bootRun
 ```
-- `bootRun`: 스프링 부트 플러그인이 추가한 태스크. 컴파일하고 바로 서버를 실행한다 ([gradle.md](gradle.md) 7장).
+- `bootRun`: 스프링 부트 플러그인이 추가한 태스크. 컴파일하고 바로 서버를 실행한다 ([01-gradle.md](01-gradle.md) 7장).
 - 결과 (2026-12-07 확인): 로그 끝에 아래 두 줄이 보이고, 터미널이 **멈춘 것처럼** 계속 떠 있다. 서버가 요청을 기다리는 중이라 정상이다.
 
   ```
@@ -545,6 +557,7 @@ SpringApplication.run(OrderServiceApplication.class, args)   ← 7장
   ```
 - 끄기: 그 터미널에서 `Ctrl + C`.
 - 아직 API가 하나도 없어서 `http://localhost:8080/`에 요청하면 **HTTP 404**가 온다 (확인함). 이것도 정상이다. 톰캣은 떠 있지만 처리할 주소가 없다는 뜻이다.
+- **PR #18 이후:** payment-service 포트가 **8081**로 바뀌었다. 로그는 `Tomcat started on port 8081`, 주소는 `http://localhost:8081/`이 된다 (설정 값 기준. 바뀐 뒤 직접 띄워 보지는 않았다).
 
 ### order-service: 아직 안 뜨는 서버
 
@@ -552,6 +565,7 @@ SpringApplication.run(OrderServiceApplication.class, args)   ← 7장
 ./gradlew bootRun
 ```
 - 결과 (2026-12-07 확인): `Tomcat initialized with port 8080`까지 찍힌 뒤 `APPLICATION FAILED TO START`와 `Failed to configure a DataSource` 메시지를 남기고 종료한다 (8장, 12장).
+- **PR #18 이후:** 이제는 **뜨는 서버**다. 레포 맨 위에서 `docker compose up -d`로 MySQL을 먼저 띄우면, `bootRun`이 `local` 프로필로 DB에 접속해 8080에서 뜬다 (2026-12-09 확인: 웹 서버를 끄는 옵션을 붙여 띄웠을 때 `HikariPool-1 - Start completed.`, `Started OrderServiceApplication`까지 나왔다. 8080 톰캣까지 띄운 확인은 아니다). 예전처럼 실패하는 모습은 `--spring.profiles.active=prod`로 띄우면 볼 수 있다 ([06-spring-profiles.md](06-spring-profiles.md) 12장).
 
 ### 자동 설정 보고서 보기 (payment-service)
 
@@ -569,7 +583,8 @@ SpringApplication.run(OrderServiceApplication.class, args)   ← 7장
 - **스프링 부트가 스프링을 대체하나?** → 아니다. 스프링 위에서 시작과 설정을 쉽게 해 주는 도구다. 원리(IoC, DI)는 스프링 것이다.
 - **`@Service`와 `@Component`는 기능이 다른가?** → 빈으로 만든다는 점은 같다. `@Service`는 역할을 드러내는 이름표다.
 - **의존성(dependency)이라는 말이 두 번 나온다.**
-  - Gradle의 의존성: 내 프로젝트가 쓰는 **라이브러리 `.jar`** ([gradle.md](gradle.md)).
+  - Gradle의 의존성: 내 프로젝트가 쓰는 **라이브러리 `.jar`** ([01-gradle.md](01-gradle.md)).
   - DI의 의존성: 내 객체가 일하려면 필요한 **다른 객체**.
   - 둘 다 "내가 무언가에 기대고 있다"는 뜻이라 같은 단어를 쓴다. 대상만 다르다.
 - **order-service가 `bootRun`으로 안 뜨는 건 고장인가?** → 아니다. JPA 스타터가 있어서 자동 설정이 DB 연결을 만들려는데 DB 주소가 없을 뿐이다. 1단계에서 MySQL과 주소를 준비하면 뜬다. 테스트는 Testcontainers가 주소를 채워 줘서 뜬다 (11장).
+  - **PR #18 이후:** 준비가 끝나서 이제 뜬다. Docker의 MySQL이 꺼져 있으면 DB 접속 단계에서 실패하니, `docker compose ps`로 `healthy`부터 확인한다.
