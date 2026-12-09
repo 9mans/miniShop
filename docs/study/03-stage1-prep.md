@@ -1,7 +1,7 @@
 # 1단계 예습: 요청 하나가 처리되는 구조
 
 - 기준: `main` (PR #14 머지 시점). Spring Boot 4.2.0, Java 21
-- 앞 주제: [gradle.md](gradle.md), [spring-boot-basics.md](spring-boot-basics.md) (빈, DI, 컴포넌트 스캔, 자동 설정)
+- 앞 주제: [01-gradle.md](01-gradle.md), [02-spring-boot-basics.md](02-spring-boot-basics.md) (빈, DI, 컴포넌트 스캔, 자동 설정)
 - 이번 주제에서 빼는 것: JPA 원리(영속성 컨텍스트, 변경 감지, 지연 로딩), `@Transactional`의 원리(프록시). 이 문서에서는 "이런 게 있다" 정도만 말하고, 코드가 머지되면 따로 다룬다 ([progress.md](progress.md)).
 
 ## ⚠️ 이 문서는 예습이다
@@ -197,8 +197,8 @@
 클라이언트
 ```
 
-- **DispatcherServlet**: 스프링 MVC의 **정문 안내원**. 모든 요청이 여기를 먼저 지난다. 주소와 메서드를 보고 알맞은 컨트롤러 메서드를 찾아 넘겨준다. `spring-boot-starter-webmvc`가 있으면 자동 설정이 이 빈을 만든다 ([spring-boot-basics.md](spring-boot-basics.md) 8장).
-- 위에 나온 클래스들(`ProductController`, `ProductService`, `ProductRepository`)은 모두 **빈**이고, 서로 **생성자 주입**으로 연결된다 ([spring-boot-basics.md](spring-boot-basics.md) 2~4장).
+- **DispatcherServlet**: 스프링 MVC의 **정문 안내원**. 모든 요청이 여기를 먼저 지난다. 주소와 메서드를 보고 알맞은 컨트롤러 메서드를 찾아 넘겨준다. `spring-boot-starter-webmvc`가 있으면 자동 설정이 이 빈을 만든다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 8장).
+- 위에 나온 클래스들(`ProductController`, `ProductService`, `ProductRepository`)은 모두 **빈**이고, 서로 **생성자 주입**으로 연결된다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 2~4장).
 
 📚 [Spring MVC: DispatcherServlet](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html)
 
@@ -219,7 +219,7 @@
 | 이유 | 나누지 않으면 |
 |---|---|
 | **고칠 곳이 분명하다** | 주소 바꾸기는 Controller, 규칙 바꾸기는 Service, 쿼리 바꾸기는 Repository. 한 클래스에 다 있으면 무엇을 고칠 때마다 전부 읽어야 한다 |
-| **테스트하기 쉽다** | Service는 HTTP를 모르므로 스프링 없이 `new ProductService(가짜 저장소)`로 테스트할 수 있다 ([spring-boot-basics.md](spring-boot-basics.md) 3장). 컨트롤러에 규칙이 섞이면 규칙 하나 테스트하려고 HTTP 요청을 만들어야 한다 |
+| **테스트하기 쉽다** | Service는 HTTP를 모르므로 스프링 없이 `new ProductService(가짜 저장소)`로 테스트할 수 있다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 3장). 컨트롤러에 규칙이 섞이면 규칙 하나 테스트하려고 HTTP 요청을 만들어야 한다 |
 | **재사용** | "상품 조회" 규칙은 상품 API에서도, 주문 생성에서도 쓴다. Service에 있으면 둘 다 부를 수 있다 |
 
 ### 호출 방향은 한쪽으로만
@@ -264,7 +264,7 @@ com.minishop.orderservice
 
 - **도메인**: 회원, 상품, 주문처럼 서비스가 다루는 업무 영역.
 - 큰 칸은 **도메인별**, 그 안은 **계층별**이다.
-- 모두 `com.minishop.orderservice` 아래에 있으므로 **컴포넌트 스캔 범위 안**이다 ([spring-boot-basics.md](spring-boot-basics.md) 4장).
+- 모두 `com.minishop.orderservice` 아래에 있으므로 **컴포넌트 스캔 범위 안**이다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 4장).
 
 **왜 도메인별인가** (ADR-0001 1장)
 - "주문 기능을 고친다"고 하면 `order/` 폴더 하나만 보면 된다.
@@ -338,7 +338,7 @@ public record ProductResponse(Long id, String name, Long price) {
 (ADR 예시는 규칙을 보여 주려고 필드를 줄였다. 실제 상품 API는 `stockQuantity`, `createdAt`도 있다 ([API 명세](../design/api-spec.md) 3-1).)
 
 - `toEntity()`: 요청 DTO → 엔티티. "DB에 저장할 객체를 만들어 줘".
-- `static from(...)`: 엔티티 → 응답 DTO. `static`이라 객체 없이 `ProductResponse.from(product)`로 부른다 ([spring-boot-basics.md](spring-boot-basics.md) 0장 ⑤). 이렇게 **객체를 만들어 돌려주는 static 메서드**를 "정적 팩토리 메서드"라고 부른다. 이름(`from`)으로 "무엇으로부터 만든다"는 뜻이 드러난다.
+- `static from(...)`: 엔티티 → 응답 DTO. `static`이라 객체 없이 `ProductResponse.from(product)`로 부른다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 0장 ⑤). 이렇게 **객체를 만들어 돌려주는 static 메서드**를 "정적 팩토리 메서드"라고 부른다. 이름(`from`)으로 "무엇으로부터 만든다"는 뜻이 드러난다.
 - `Product.builder().name(name).price(price).build()`: **빌더 패턴**. Lombok `@Builder`가 만들어 준다 (7장). 값이 많을 때 생성자 `new Product(a, b, c, d)`는 순서를 헷갈리기 쉬운데, 빌더는 `.name(...)`처럼 이름을 붙여 넣는다.
 
 **이름 규칙**: 요청은 `{도메인}{동작}Request`(`ProductCreateRequest`), 응답은 `{도메인}Response`(`ProductResponse`). 각 도메인의 `dto/` 패키지에 둔다.
@@ -423,7 +423,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 }
 ```
 
-- **`interface`인데 구현 클래스가 없다.** 서버가 뜰 때 Spring Data JPA가 구현 객체를 만들어 빈으로 등록한다. 그래서 `@Repository`도 안 붙인다 ([spring-boot-basics.md](spring-boot-basics.md) 4장 참고).
+- **`interface`인데 구현 클래스가 없다.** 서버가 뜰 때 Spring Data JPA가 구현 객체를 만들어 빈으로 등록한다. 그래서 `@Repository`도 안 붙인다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 4장 참고).
 - `extends JpaRepository<...>`: 인터페이스가 다른 인터페이스를 물려받는다. `JpaRepository`에 이미 `save`, `findById`, `findAll`, `delete` 같은 메서드가 있어서 **SQL 없이** 쓸 수 있다 ([ADR-0007](../design/adr/0007-tech-stack.md) 4장 "얻는 것").
 
 ### 제네릭 `<Product, Long>`
@@ -475,7 +475,7 @@ Product product = productRepository.findById(productId)                      // 
 
 ### Bean Validation: 규칙을 어노테이션으로
 
-**Bean Validation**: DTO 필드에 규칙 어노테이션을 붙이면 검사를 대신 해 주는 **Java 표준 규칙**. 구현체는 Hibernate Validator이고, `spring-boot-starter-validation`으로 들어와 있다 ([ADR-0007](../design/adr/0007-tech-stack.md) 8장, [gradle.md](gradle.md) 11장).
+**Bean Validation**: DTO 필드에 규칙 어노테이션을 붙이면 검사를 대신 해 주는 **Java 표준 규칙**. 구현체는 Hibernate Validator이고, `spring-boot-starter-validation`으로 들어와 있다 ([ADR-0007](../design/adr/0007-tech-stack.md) 8장, [01-gradle.md](01-gradle.md) 11장).
 
 | 어노테이션 | 뜻 |
 |---|---|
@@ -785,7 +785,7 @@ src/main/resources/db/migration/       (Flyway 기본 위치)
 
 - 이름 규칙: `V{번호}__{설명}.sql` (**밑줄 2개**, 설명은 snake_case) (ADR-0001 6장).
 - Flyway는 DB 안에 "어디까지 실행했는지" 기록하는 표를 따로 두고, 새 번호 파일만 실행한다.
-- `spring-boot-starter-flyway`가 있으므로 **자동 설정**이 서버 시작 때 Flyway를 돌린다 ([spring-boot-basics.md](spring-boot-basics.md) 8장). 지금 order-service가 DB 없이 안 뜨는 이유 중 하나이기도 하다.
+- `spring-boot-starter-flyway`가 있으므로 **자동 설정**이 서버 시작 때 Flyway를 돌린다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 8장). 지금 order-service가 DB 없이 안 뜨는 이유 중 하나이기도 하다.
 
 ### 규칙과 이유 ([ADR-0007](../design/adr/0007-tech-stack.md) 5장)
 
@@ -809,10 +809,10 @@ src/main/resources/db/migration/       (Flyway 기본 위치)
 | **슬라이스** | 웹 계층만 / JPA만 | 일부만 | `@WebMvcTest` + `@MockitoBean` / `@DataJpaTest` + Testcontainers | 입력 검증과 에러 응답 형식, 쿼리 |
 | **통합** | 서버 전체 | ✅ 전부 | `@SpringBootTest` + Testcontainers | API 하나를 처음부터 끝까지 |
 
-- 단위 테스트가 스프링 없이 가능한 건 **생성자 주입** 덕분이다 ([spring-boot-basics.md](spring-boot-basics.md) 3장): `new ProductService(가짜 저장소)`.
+- 단위 테스트가 스프링 없이 가능한 건 **생성자 주입** 덕분이다 ([02-spring-boot-basics.md](02-spring-boot-basics.md) 3장): `new ProductService(가짜 저장소)`.
 - **`@MockitoBean`**: 빈 하나를 테스트용 가짜로 바꿔 끼운다. 예: 컨트롤러 테스트에서 진짜 `ProductService` 대신 가짜. **Boot 4에는 `@MockBean`이 없다** (Boot 3 예제 주의).
 - DB 테스트는 H2(메모리 DB) 대신 **Testcontainers로 띄운 진짜 MySQL**을 쓴다. H2와 MySQL의 동작 차이(예: 이메일 대소문자 비교)를 1단계 테스트 전략 이슈에서 재현한다.
-- 이미 있는 통합 테스트 하나: `OrderServiceApplicationTests` ([spring-boot-basics.md](spring-boot-basics.md) 11장).
+- 이미 있는 통합 테스트 하나: `OrderServiceApplicationTests` ([02-spring-boot-basics.md](02-spring-boot-basics.md) 11장).
 
 ### 쓰는 모양: given-when-then
 

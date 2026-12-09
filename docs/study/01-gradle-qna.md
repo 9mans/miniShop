@@ -1,13 +1,13 @@
 # Gradle 질문과 답변
 
 - 날짜: 2026-12-05 ~ 2026-12-07
-- 주제 문서: [gradle.md](gradle.md)
+- 주제 문서: [01-gradle.md](01-gradle.md)
 - 이 주제는 처음에 "개념 하나씩 설명 → 확인 질문" 방식으로 시작했고, 중간에 지금의 "문서 한 번에 → 질문 시간" 방식([04-study.md](../sessions/04-study.md))으로 바꿨다. 그래서 아래에는 사용자가 한 질문과, 방식을 바꾸기 전 Claude가 낸 확인 질문에 대한 답이 함께 있다.
 - 질문 시간에는 추가 질문이 없었다.
 
 표시
 - ✅ 맞음, 🔺 일부만 맞음, ❌ 틀림
-- 📌 본문 반영: 주제 문서에 넣을 만한 내용. 모두 이미 [gradle.md](gradle.md)에 반영돼 있다.
+- 📌 본문 반영: 주제 문서에 넣을 만한 내용. 모두 이미 [01-gradle.md](01-gradle.md)에 반영돼 있다.
 
 ---
 
@@ -28,13 +28,13 @@
 
 > ⚠️ 정정 기록: 처음 답할 때 Claude가 서버가 2개라는 것만 보고 miniShop을 "모노레포 + MSA"라고 잘못 말했다. ADR-0005를 확인한 뒤 바로잡았다. MSA는 서버 개수가 아니라 **기능마다 서버와 DB를 따로 두는 구조**다. 회원·상품·주문·재고는 한 서버, 한 DB에 있으므로 모놀리식이다.
 
-📌 본문 반영: gradle.md 14장 "자주 헷갈리는 점"
+📌 본문 반영: 01-gradle.md 14장 "자주 헷갈리는 점"
 
 ---
 
 ## 2. 확인 질문과 답 (방식 변경 전)
 
-### 컴파일 (gradle.md 1장)
+### 컴파일 (01-gradle.md 1장)
 
 **Q1. `.java`와 `.class`는 각각 누가 읽기 위한 파일인가?**
 - 답: `.java`는 사람, `.class`는 JVM이 읽는다. ✅
@@ -47,24 +47,24 @@
 - 보충:
   - **어디서 어디로**: Maven Central에서 로컬 캐시(`~/.m2`, Gradle은 `~/.gradle/caches`)로 받는다.
   - **어디에 쓰나**: 컴파일과 실행 때 **클래스패스**(찾아볼 `.class`/`.jar` 위치 목록)에 넣는다.
-- 📌 본문 반영: gradle.md 2장
+- 📌 본문 반영: 01-gradle.md 2장
 
-### Gradle과 태스크 (gradle.md 3장)
+### Gradle과 태스크 (01-gradle.md 3장)
 
 **Q1. `./gradlew compileJava`를 하면 `.java`는 어떻게 되고 결과물은 어디에 생기나?**
 - 답: javac가 읽어서 `.class`를 만든다. 🔺
 - 보충: 결과물 위치가 빠졌다. `build/classes/java/main/`에 생긴다. Gradle이 만든 것은 모두 `build/`에 있고, `build/`는 다시 만들 수 있어서 Git에 올리지 않는다.
-- 📌 본문 반영: gradle.md 3장
+- 📌 본문 반영: 01-gradle.md 3장
 
 **Q2. 클래스패스에 Spring `.jar`가 없으면?**
 - 답: 컴파일 에러가 난다. ✅
 - 보충: 메시지는 `package org.springframework.boot does not exist` 또는 `cannot find symbol`이다. 이 에러를 보면 "클래스패스에 `.jar`가 없나"부터 의심한다.
-- 📌 본문 반영: gradle.md 2장
+- 📌 본문 반영: 01-gradle.md 2장
 
 **Q3. 의존성을 추가한 뒤 첫 빌드만 느리고 두 번째부터 빠른 이유는?**
 - 답: 처음에는 Maven Central에서 jar를 받아야 해서 느리고, 이후에는 로컬 저장소에 캐시되어 빠르다. ✅
 
-### Gradle Wrapper (gradle.md 4장)
+### Gradle Wrapper (01-gradle.md 4장)
 
 **Q1. Gradle을 설치하지 않은 동료가 `./gradlew build`를 실행하면?**
 - 답: properties 파일에서 Gradle 버전을 확인 → 로컬에 그 버전이 있는지 확인 → 없으면 다운로드 → 그 버전을 사용. ✅
@@ -74,7 +74,7 @@
 - 답: 개발자들이 모두 같은 Gradle 환경을 쓰지 못한다. 🔺
 - 보충: 결과는 더 심하다. `./gradlew`가 **아예 실행되지 않는다** (`Error: Unable to access jarfile .../gradle-wrapper.jar`). `gradlew` 스크립트(213줄)가 이 `.jar`를 실행해서 Gradle을 받아 오기 때문이다.
   - Git에 올릴지 정하는 기준은 "`.jar`냐"가 아니라 **"다시 만들 수 있느냐"** 다. `build/`는 다시 만들 수 있고, `gradle-wrapper.jar`는 Gradle 없이 다시 만들 방법이 없다.
-- 📌 본문 반영: gradle.md 4장, 14장
+- 📌 본문 반영: 01-gradle.md 4장, 14장
 
 **Q3. 레포 맨 위 `miniShop/`에서 `./gradlew build`를 치면?**
 - 답: 아무 일도 일어나지 않는다. Gradle은 프로젝트 안에 있기 때문에. 🔺
@@ -82,14 +82,14 @@
   - 아무 일도 안 일어나는 게 아니라 **에러**가 난다: `zsh: no such file or directory: ./gradlew`.
   - 프로젝트 안에 있는 건 Gradle 본체가 아니라 **Wrapper 파일**이다. 본체는 `~/.gradle/wrapper/dists/`에 있다.
   - `gradlew`가 `order-service/`, `payment-service/` 안에만 있기 때문이다 (ADR-0006: 서버마다 빌드를 따로).
-- 📌 본문 반영: gradle.md 4장, 14장
+- 📌 본문 반영: 01-gradle.md 4장, 14장
 
-### settings.gradle과 build.gradle (gradle.md 5장)
+### settings.gradle과 build.gradle (01-gradle.md 5장)
 
 **Q1. Spring Boot를 4.2.0 → 4.2.1로 올리려면 어느 파일을, 몇 군데 고치나?**
 - 답: `build.gradle`. 🔺
 - 보충: **두 군데**다 (`order-service/build.gradle`, `payment-service/build.gradle`). 빌드가 서버마다 따로라서다. 한쪽만 올리면 두 서버의 Boot 버전이 어긋난다. ADR-0006에서 감수하기로 한 단점이다.
-- 📌 본문 반영: gradle.md 5장
+- 📌 본문 반영: 01-gradle.md 5장
 
 **Q2. `rootProject.name`을 `'order'`로 바꾸면?**
 - 답: 생성되는 jar 파일 이름이 달라진다. ✅
@@ -106,8 +106,8 @@
   |---|---|---|
   | ADR-0005 | 기능을 **어느 서버에서 실행**하나 | 아키텍처 |
   | ADR-0006 | 코드를 **어디에 보관하고 어떻게 빌드**하나 | 레포 / 빌드 구성 |
-- 📌 본문 반영: gradle.md 5장, 14장
+- 📌 본문 반영: 01-gradle.md 5장, 14장
 
-### Groovy 문법 (gradle.md 6장)
+### Groovy 문법 (01-gradle.md 6장)
 
-- 확인 질문 3개(`testImplementation`을 괄호 형태로 쓰기, `tasks.named('test') { ... }`의 메서드 호출 개수, ADR-0005/0006 복습)는 진행 방식을 바꾸면서 답하지 않았다. 답은 gradle.md 6장, 12장, 14장에 있다.
+- 확인 질문 3개(`testImplementation`을 괄호 형태로 쓰기, `tasks.named('test') { ... }`의 메서드 호출 개수, ADR-0005/0006 복습)는 진행 방식을 바꾸면서 답하지 않았다. 답은 01-gradle.md 6장, 12장, 14장에 있다.

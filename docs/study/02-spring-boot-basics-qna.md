@@ -1,7 +1,7 @@
 # 스프링과 스프링 부트 기초 질문과 답변
 
 - 날짜: 2026-12-07
-- 주제 문서: [spring-boot-basics.md](spring-boot-basics.md)
+- 주제 문서: [02-spring-boot-basics.md](02-spring-boot-basics.md)
 - 질문 시간에 문서 내용에 대한 질문은 없었다.
 - 아래는 이 주제를 **정하는 과정**에서 나온 질문이다. 학습 순서를 어떻게 정했는지 남겨 두려고 적는다.
 
