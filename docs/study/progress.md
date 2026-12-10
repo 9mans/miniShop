@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|---|
 | 5 | Docker Compose와 볼륨·healthcheck | 이미지와 컨테이너, `docker-compose.yml` 읽는 법(`services`, `image`, `ports`, `environment`, `command`), 볼륨(컨테이너를 지워도 데이터가 남는 저장 공간)과 이름 있는 볼륨, healthcheck(접속 받을 준비가 됐는지 주기적으로 확인하는 설정)와 `docker compose ps`의 `healthy`, `up -d`/`down`/`down -v` 차이, `${...}`로 `.env` 값 넣기 | `docker-compose.yml:1-25` | ADR-0007 3장(MySQL 8.4를 로컬은 Docker로), 이슈 #17(할 일과 "하지 않을 것": `spring-boot-docker-compose` 의존성을 쓰지 않은 이유) | ✅ 완료 (2026-12-09) | [05-docker-compose.md](05-docker-compose.md), [05-docker-compose-qna.md](05-docker-compose-qna.md) |
 | 6 | 스프링 프로필 (`spring.profiles.default`) | 프로필이란, `application.yaml`과 `application-{프로필}.yaml`이 합쳐지는 방식, `default`와 `active`의 차이, local/test/prod를 언제 쓰나, 시작 로그 문구가 헷갈리는 점(`falling back to ... "default"`) | `order-service/src/main/resources/application.yaml:4-5`, `application-local.yaml` | common.md 1번째 항목 | ✅ 완료 (2026-12-09) | [06-spring-profiles.md](06-spring-profiles.md), [06-spring-profiles-qna.md](06-spring-profiles-qna.md) |
-| 7 | `spring.config.import`로 `.env` 읽기 | 설정 값의 출처와 우선순위(환경 변수가 설정 파일보다 이긴다), `${MYSQL_USER}` 자리 표시자, `optional:`, `file:../.env[.properties]`가 실행 위치 기준인 이유, `.env`/`.env.example`과 `.gitignore`, IntelliJ Working directory 문제 | `application-local.yaml:2-3, 5-7`, `.env.example`, `docker-compose.yml:6-10` | common.md 2번째 항목 | ⏳ 대기 | `07-env-config-import.md` (예정) |
+| 7 | `spring.config.import`로 `.env` 읽기 | 설정 값의 출처와 우선순위(환경 변수가 설정 파일보다 이긴다), `${MYSQL_USER}` 자리 표시자, `optional:`, `file:../.env[.properties]`가 실행 위치 기준인 이유, `.env`/`.env.example`과 `.gitignore`, IntelliJ Working directory 문제 | `application-local.yaml:2-3, 5-7`, `.env.example`, `docker-compose.yml:6-10` | common.md 2번째 항목 | 🔵 질문 시간 (2026-12-10 문서 작성) | [07-env-config-import.md](07-env-config-import.md) |
 | 8 | 시간대 (JVM·MySQL·JDBC, `LocalDateTime`) | `LocalDateTime`/`Instant`/`ZoneId`의 차이, UTC와 Asia/Seoul, 세 곳(JVM, MySQL, JDBC 연결)이 각각 하는 일, `main()`에서 정하는 이유, 테스트 JVM은 Gradle로 정하는 이유, 오타가 조용히 GMT가 되는 문제, `TimeZoneIntegrationTest` 읽기(`JdbcTemplate`, AssertJ `isCloseTo`) | `docker-compose.yml:14`, `application-local.yaml:5`, `OrderServiceApplication.java:14`, `order-service/build.gradle:42-44`, `TestcontainersConfiguration.java:15-19`, `TimeZoneIntegrationTest.java` | common.md 3·4번째 항목 | ⏳ 대기 | `08-timezone.md` (예정) |
 
 - **5번(Docker Compose)의 근거가 부족하다.** common.md에는 볼륨과 healthcheck를 **왜 그렇게 골랐는지**(이름 있는 볼륨 vs 폴더 연결 방식, `mysqladmin ping`과 10초·5초·5회·30초 같은 수치) 항목이 없다. 이슈 #17에는 "볼륨에 저장", "healthcheck"가 할 일로만 적혀 있다. 그래서 5번 문서는 **동작 설명과 이슈에 적힌 목적까지만** 쓰고, 고른 이유는 "기록 없음"으로 표시한다. 이유를 남기려면 1번 세션이 common.md에 항목을 추가해야 한다.
@@ -72,7 +72,7 @@
 
 ## 학습 상태
 
-- **2026-12-07: 2회차 학습(PR #18 기준 주제 5~8)을 시작했다.** 2026-12-09: 5번이 끝났다. 2026-12-10: 6번이 끝났다 (질문 시간을 다시 열어 Q1~Q3, 답은 qna 문서에만 남김). 6번 문서(`06-spring-profiles.md`, `06-spring-profiles-qna.md`)는 PR #20 뒤에 써서 아직 머지 전이다. 다음 세션은 맨 위 "2회차 학습의 주제 목록"에서 🔵(질문 시간)이나 ⏳(대기)인 주제부터 이어 간다.
+- **2026-12-07: 2회차 학습(PR #18 기준 주제 5~8)을 시작했다.** 2026-12-09: 5번이 끝났다. 2026-12-10: 6번이 끝났다 (질문 시간을 다시 열어 Q1~Q3, 답은 qna 문서에만 남김, PR #21로 머지). 같은 날 7번 문서를 써서 질문 시간 중이다. 다음 세션은 맨 위 "2회차 학습의 주제 목록"에서 🔵(질문 시간)이나 ⏳(대기)인 주제부터 이어 간다.
 - 2026-12-07: 1회차 학습(PR #14 기준 주제 1~4)이 모두 끝났다.
 - 다음 학습 세션은 새 주제 목록부터 시작한다. 그때 할 일:
   1. PR #15 이후 머지된 PR과 코드를 확인해서 새 주제 목록을 만든다.
