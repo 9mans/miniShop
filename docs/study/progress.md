@@ -11,7 +11,7 @@
 | 순서 | 주제 | 다룰 것 | 실제 코드 (PR #18) | 근거 | 상태 | 문서 |
 |---|---|---|---|---|---|---|
 | 5 | Docker Compose와 볼륨·healthcheck | 이미지와 컨테이너, `docker-compose.yml` 읽는 법(`services`, `image`, `ports`, `environment`, `command`), 볼륨(컨테이너를 지워도 데이터가 남는 저장 공간)과 이름 있는 볼륨, healthcheck(접속 받을 준비가 됐는지 주기적으로 확인하는 설정)와 `docker compose ps`의 `healthy`, `up -d`/`down`/`down -v` 차이, `${...}`로 `.env` 값 넣기 | `docker-compose.yml:1-25` | ADR-0007 3장(MySQL 8.4를 로컬은 Docker로), 이슈 #17(할 일과 "하지 않을 것": `spring-boot-docker-compose` 의존성을 쓰지 않은 이유) | ✅ 완료 (2026-12-09) | [05-docker-compose.md](05-docker-compose.md), [05-docker-compose-qna.md](05-docker-compose-qna.md) |
-| 6 | 스프링 프로필 (`spring.profiles.default`) | 프로필이란, `application.yaml`과 `application-{프로필}.yaml`이 합쳐지는 방식, `default`와 `active`의 차이, local/test/prod를 언제 쓰나, 시작 로그 문구가 헷갈리는 점(`falling back to ... "default"`) | `order-service/src/main/resources/application.yaml:4-5`, `application-local.yaml` | common.md 1번째 항목 | 🔵 질문 시간 (2026-12-09 문서 작성) | [06-spring-profiles.md](06-spring-profiles.md) |
+| 6 | 스프링 프로필 (`spring.profiles.default`) | 프로필이란, `application.yaml`과 `application-{프로필}.yaml`이 합쳐지는 방식, `default`와 `active`의 차이, local/test/prod를 언제 쓰나, 시작 로그 문구가 헷갈리는 점(`falling back to ... "default"`) | `order-service/src/main/resources/application.yaml:4-5`, `application-local.yaml` | common.md 1번째 항목 | ✅ 완료 (2026-12-09) | [06-spring-profiles.md](06-spring-profiles.md), [06-spring-profiles-qna.md](06-spring-profiles-qna.md) |
 | 7 | `spring.config.import`로 `.env` 읽기 | 설정 값의 출처와 우선순위(환경 변수가 설정 파일보다 이긴다), `${MYSQL_USER}` 자리 표시자, `optional:`, `file:../.env[.properties]`가 실행 위치 기준인 이유, `.env`/`.env.example`과 `.gitignore`, IntelliJ Working directory 문제 | `application-local.yaml:2-3, 5-7`, `.env.example`, `docker-compose.yml:6-10` | common.md 2번째 항목 | ⏳ 대기 | `07-env-config-import.md` (예정) |
 | 8 | 시간대 (JVM·MySQL·JDBC, `LocalDateTime`) | `LocalDateTime`/`Instant`/`ZoneId`의 차이, UTC와 Asia/Seoul, 세 곳(JVM, MySQL, JDBC 연결)이 각각 하는 일, `main()`에서 정하는 이유, 테스트 JVM은 Gradle로 정하는 이유, 오타가 조용히 GMT가 되는 문제, `TimeZoneIntegrationTest` 읽기(`JdbcTemplate`, AssertJ `isCloseTo`) | `docker-compose.yml:14`, `application-local.yaml:5`, `OrderServiceApplication.java:14`, `order-service/build.gradle:42-44`, `TestcontainersConfiguration.java:15-19`, `TimeZoneIntegrationTest.java` | common.md 3·4번째 항목 | ⏳ 대기 | `08-timezone.md` (예정) |
 
@@ -50,6 +50,8 @@
 - **1단계 예습** (3번): HTTP 요청·응답, 메서드, 상태 코드(4xx/5xx 구분, 500 남발), `Content-Type`/`Accept`, REST 주소 규칙, 요청 처리 흐름(톰캣 → DispatcherServlet → Controller → Service → Repository), 계층 책임과 호출 방향, 도메인별 패키지, `record` DTO와 엔티티 비노출, 엔티티 규칙(Setter 금지, protected 기본 생성자, `@Builder`), `JpaRepository`와 제네릭, `Optional`과 람다, Bean Validation과 `@Valid`, Java 예외와 enum, `@RestControllerAdvice` 공통 에러 응답, `ResponseEntity`, `PageResponse<T>`와 오프셋 페이징, PK/FK/UK와 ERD, 주문 시점 가격 스냅샷, Flyway와 `ddl-auto: validate`, 단위/슬라이스/통합 테스트
 - **아키텍처 예습** (4번): 실행(ADR-0005)과 보관·빌드(ADR-0006) 두 축, 모놀리식과 MSA(서비스별 DB가 기준), 분산 트랜잭션과 Saga, 트랜잭션과 "같은 DB" 조건, 주문·재고는 묶고 결제는 뗀 이유, 네트워크 호출의 세 결과(성공/실패/모름), 스레드와 장애 전파, 연결·읽기 타임아웃, 서킷 브레이커, 트랜잭션 안 외부 호출과 커넥션 고갈, 상태 머신·보상·멱등성 키, 모놀리식의 한계, 도메인 참조 방향, 모노레포·서버별 빌드·공통 모듈 없음의 트레이드오프
 - **Docker Compose와 볼륨·healthcheck** (5번, 2회차): Docker가 푸는 문제(환경 차이), 이미지·컨테이너·태그, 가상 머신과 컨테이너의 차이, Docker 엔진과 Docker Desktop, `docker-compose.yml` 읽는 법, `ports`, `environment`와 `.env`(계정은 볼륨이 빌 때 처음 한 번만 만들어진다), `command`와 시작 스크립트, 볼륨(이름 있는 볼륨 vs 폴더 연결), healthcheck(`mysqladmin ping`은 로그인 거부도 성공으로 친다), `up -d`가 하는 6단계, 서비스 단위 실행, `down`과 `down -v`, Testcontainers와의 관계
+- **스프링 프로필** (6번, 2회차): 프로필이 푸는 문제(환경마다 다른 설정), `application-{프로필}.yaml` 이름 규칙, 공통 파일과 프로필 파일이 합쳐지는 방식(같은 키는 프로필 파일이 이김), 설정 파일을 찾는 위치(`classpath:/`, `file:./`), `spring.profiles.default`와 `spring.profiles.active`(active를 지정하면 default는 무시), 프로필 지정 방법(실행 인자, `SPRING_PROFILES_ACTIVE`, IntelliJ), 우리 프로젝트의 local/test/prod 전략(common.md), 테스트도 local로 뜨지만 DB 접속 정보는 `@ServiceConnection`이 덮어씀, Spring Boot 4.2.0의 헷갈리는 시작 로그, 프로필은 빈을 만들기 전에 정해짐, `SpringApplication.run`의 실제 순서(`prepareEnvironment` → … → `refreshContext`), 설정 파일 2단계 읽기(`BEFORE/AFTER_PROFILE_ACTIVATION`), Environment, 빈 설계도(BeanDefinition) 목록을 먼저 모으고 나중에 생성, `@Component`와 `@Bean` 둘 다 빈, `DataSourceProperties` 바인딩
+  - 우리 코드로 확인한 사실 (2026-12-09): 기본 실행은 `Setting default profiles: [local]` → DB 접속 성공, `--spring.profiles.active=prod`는 local을 안 읽어 `Failed to configure a DataSource`로 멈춘다.
 - 레포 구성(모노레포/폴리레포)과 아키텍처(모놀리식/MSA)는 서로 다른 축이다. miniShop은 모노레포 + 모놀리식 주문 서버 + 외부 결제 서버를 흉내 낸 서버다.
 
 ## 헷갈렸던 개념
@@ -62,12 +64,15 @@
 - **Gradle 본체가 프로젝트 안에 있다고 생각함.** 프로젝트 안에는 Wrapper 파일만 있고, 본체는 `~/.gradle/wrapper/dists/`에 있다.
 - **"Compose에 설정한 모든 이미지가 실행된다"고 이해함 (5번).** 실행 단위는 이미지가 아니라 `services:` 아래의 **서비스**이고, MySQL을 실제로 켜는 것은 Compose가 아니라 이미지 안의 시작 스크립트다. → 이미지(틀) / 서비스(Compose에서 이름 붙인 실행 단위) / 컨테이너(실제로 실행된 것) 세 단어를 구분. 서버를 컨테이너로 띄우는 이슈가 오면 다시 짚는다.
 - **Docker 자체가 무엇인지 모른 채 시작함 (5번).** 도구를 다룰 때 "그 도구가 무슨 문제를 푸는지"부터 설명이 필요하다. 다음 주제들도 이 순서로 쓴다.
+- **"`@Component`는 빈이 아니고 `@Configuration` 안의 `@Bean`만 빈"이라고 이해함 (6번, 2026-12-10).** 2번 주제 5장에서 다룬 내용을 다시 헷갈렸다. `@Bean`이라는 어노테이션 이름 때문에 "빈 = `@Bean`"으로 읽었다. → 빈은 개념(컨테이너가 관리하는 객체), `@Bean`은 등록 방법 하나. 차이는 "누가 `new` 하나". 1단계 코드(`@Service`, `@Bean RestClient`)가 머지되면 실제 코드로 다시 짚는다.
+- **"컴포넌트 스캔 = 찾자마자 빈 생성"으로 이해함 (6번).** 실제로는 설계도 목록을 다 모은 뒤 생성한다. 이 순서가 `@ConditionalOnMissingBean`과 생성자 주입 순서의 바탕이라는 점을 프록시·AOP 주제에서 다시 이어 간다.
+- 아직 확인하지 못한 것: 스프링 프로필(6번)의 `default`/`active` 차이와 테스트의 `@ServiceConnection` 덮어쓰기는 질문이 없어서 이해했는지 모른다. `prod` 프로필이나 test 프로필이 생기는 이슈에서 그 코드로 짧게 되짚는다.
 - 아직 확인하지 못한 것: Groovy 문법(괄호 생략 호출과 `{ }` 블록)을 직접 읽을 수 있는지.
 - 아직 확인하지 못한 것: 스프링 기초(2번), 1단계 예습(3번), 아키텍처 예습(4번)은 질문이 없어서 어디까지 이해했는지 모른다. 특히 ADR-0005/0006 구분은 다시 확인하지 못했다. 1단계 코드가 머지되어 그 코드로 다시 볼 때, IoC·DI·컴포넌트 스캔과 계층 구조·DTO·예외 처리를 실제 코드로 짧게 되짚는다.
 
 ## 학습 상태
 
-- **2026-12-07: 2회차 학습(PR #18 기준 주제 5~8)을 시작했다.** 2026-12-09: 5번이 끝났고, 6번 문서를 써서 질문 시간 중이다. 다음 세션은 맨 위 "2회차 학습의 주제 목록"에서 🔵(질문 시간)이나 ⏳(대기)인 주제부터 이어 간다.
+- **2026-12-07: 2회차 학습(PR #18 기준 주제 5~8)을 시작했다.** 2026-12-09: 5번이 끝났다. 2026-12-10: 6번이 끝났다 (질문 시간을 다시 열어 Q1~Q3, 답은 qna 문서에만 남김). 6번 문서(`06-spring-profiles.md`, `06-spring-profiles-qna.md`)는 PR #20 뒤에 써서 아직 머지 전이다. 다음 세션은 맨 위 "2회차 학습의 주제 목록"에서 🔵(질문 시간)이나 ⏳(대기)인 주제부터 이어 간다.
 - 2026-12-07: 1회차 학습(PR #14 기준 주제 1~4)이 모두 끝났다.
 - 다음 학습 세션은 새 주제 목록부터 시작한다. 그때 할 일:
   1. PR #15 이후 머지된 PR과 코드를 확인해서 새 주제 목록을 만든다.
@@ -77,6 +82,7 @@
 
 ## 진행 방식 메모
 
+- **2026-12-10부터 질문 시간의 질문과 답은 모두 qna 문서에 남기고, 주제 문서 본문은 바꾸지 않는다** (사용자 결정: "질문은 다 남겨야지", "본문에 반영하지 말고 qna에 넣어야지"). 다른 문서에 이미 있는 내용이어도 질문이면 qna에 빠짐없이 적는다. qna 문서의 "본문 반영 후보" 표에는 "본문에 반영하지 않음"으로 적는다. 6번 Q1~Q3을 한때 본문 10장에 넣었다가 같은 날 되돌렸다. 그 전에 반영한 5번 Q1·Q2(`05-docker-compose.md` 1장, 10장)는 그때 사용자 OK를 받은 것이라 그대로 둔다. 04-study.md의 "사용자가 OK하면 주제 문서 본문에도 반영한다" 규칙과 다르니, 0번 세션에 규칙 수정을 요청할 때 함께 전한다.
 - **2026-12-09부터 학습 문서 파일 이름 앞에 주제 번호를 두 자리로 붙인다** (사용자 요청). 형식: `{번호}-{주제}.md`, `{번호}-{주제}-qna.md`. 예: `05-docker-compose.md`, `05-docker-compose-qna.md`. 번호는 이 파일 주제 목록의 "순서"이고, 회차가 바뀌어도 이어서 붙인다(1회차 1~4, 2회차 5~8). `progress.md`는 번호 없이 둔다(모든 문서의 목차 역할).
   - 같은 날 1~6번 문서의 이름을 모두 바꾸고 문서 안 링크도 고쳤다.
   - [04-study.md](../sessions/04-study.md)의 파일 이름 규칙(`docs/study/{주제}.md`)에는 아직 번호가 없다. 규칙 파일은 0번 세션이 사용자 OK를 받아 PR로 고친다.
