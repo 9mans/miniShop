@@ -125,3 +125,118 @@ DB 비밀번호를 git에 올라가는 파일에 적지 않으려면 어디에 �
 **다시 볼 때**
 - 서버를 Docker 이미지로 만들 때: 이미지에 `TZ` 환경 변수나 `-Duser.timezone`을 넣는 방법과 다시 비교한다.
 - payment-service가 시각을 기록하게 될 때: 같은 방식으로 맞춘다.
+
+## 두 서버 CI는 matrix job 하나로 돌리고, 한 서버가 실패해도 다른 서버는 끝까지 돈다 (`fail-fast: false`)
+
+- 이슈: #25
+- 날짜: 2026-12-13
+- 코드: `.github/workflows/ci.yml` (`jobs.test.strategy`, `defaults.run.working-directory`)
+
+**고민한 것**
+레포 하나에 Gradle 프로젝트가 두 개(order-service, payment-service) 따로 있다. 맨 위에 `build.gradle`이 없어서 서버 폴더마다 `./gradlew`를 따로 실행해야 한다. 두 서버를 GitHub Actions에서 어떻게 나눠 돌릴까?
+- job: GitHub이 빈 컴퓨터(러너) 하나를 빌려서 실행하는 작업 묶음
+- matrix: 같은 job을 값만 바꿔 여러 번 돌리는 기능. `service: [order-service, payment-service]`라고 적으면 러너 두 대가 동시에 돈다
+
+**고른 방법과 고르지 않은 방법**
+
+| 방법 | 장점 | 단점 | 고름 |
+|---|---|---|---|
+| matrix job 하나 (`service` 값 두 개) + `fail-fast: false` | step을 한 번만 쓴다. 두 서버가 같은 방식으로 검사된다는 게 코드로 보장된다. 서버가 늘면 목록에 한 줄만 추가한다 | `${{ matrix.service }}`처럼 한 번 건너 읽어야 해서 처음엔 낯설다. 서버마다 다른 step이 필요하면 `if:` 조건이 붙어 복잡해진다 | O |
+| job 두 개 (`order-service:`, `payment-service:`) | job에 서버 이름이 그대로 적혀 읽기 쉽다. 서버마다 다른 설정을 넣기 쉽다 | 똑같은 step 약 20줄이 두 번 나온다. Java 버전을 올리며 한쪽만 고치는 실수가 생기기 쉽다 | X |
+
+`fail-fast`(빨리 실패하기)는 matrix의 기본값이 `true`다. 한 서버가 실패하는 순간 다른 서버 job을 취소해서, 다른 서버가 통과하는지 알 수 없게 된다. 그래서 `false`로 둔다.
+
+**얻는 것 / 잃는 것**
+- 얻는 것: 두 서버가 동시에(병렬로) 돌고, PR 체크 목록에 `test (order-service)`, `test (payment-service)`로 따로 보인다. 어느 서버가 깨졌는지 바로 안다.
+- 잃는 것: `uses:`로 부르는 액션에는 `working-directory`가 적용되지 않는다. 그래서 커버리지 step의 경로에는 `${{ matrix.service }}/`를 직접 붙여야 한다. 이걸 잊으면 XML을 못 찾는다.
+- 잃는 것: 나중에 한 서버에만 특별한 준비(예: payment-service만 다른 DB)가 필요해지면 `if: matrix.service == '...'` 조건이 늘어 읽기 어려워진다.
+
+**다시 볼 때**
+- 서버마다 step이 크게 달라질 때: job을 서버별로 나누는 것을 다시 비교한다.
+- main 브랜치 보호 규칙에 "CI 통과 필수"를 켤 때: 필수로 지정할 체크 이름이 `test (order-service)`, `test (payment-service)`다. matrix 값을 바꾸면 체크 이름도 바뀌니 보호 규칙도 같이 고친다.
+
+## CI의 Gradle 태스크는 `test`가 아니라 `build`로 한다
+
+- 이슈: #25
+- 날짜: 2026-12-13
+- 코드: `.github/workflows/ci.yml` (`빌드와 테스트` step)
+
+**고민한 것**
+CI에서 `./gradlew test`만 할까, `./gradlew build`까지 할까?
+- 태스크(task): Gradle이 하는 작업 하나. `test`는 컴파일과 테스트, `build`는 컴파일 → 테스트 + 그 밖의 검사(`check`) + 실행 파일 만들기(`assemble`, jar 파일)
+
+**고른 방법과 고르지 않은 방법**
+
+| 방법 | 장점 | 단점 | 고름 |
+|---|---|---|---|
+| `./gradlew build` | "이 PR이 main에 들어가도 배포할 jar 파일까지 만들어지는가"를 확인한다. 나중에 코드 검사 도구(예: Checkstyle)를 붙이면 `check`에 들어가서 CI를 고치지 않아도 같이 돈다. 국내 CI 예제에서 가장 흔하다 | jar를 만드는 몇 초가 더 걸린다. 그 jar는 지금 쓸 곳이 없다(배포는 6단계) | O |
+| `./gradlew test` | 조금 빠르다. 하는 일이 "테스트"뿐이라 단순하다 | jar를 만들다 생기는 문제(예: 실행 클래스 설정 오류)는 배포할 때가 돼서야 안다 | X |
+
+**얻는 것 / 잃는 것**
+- 얻는 것: 테스트 통과와 빌드 성공을 한 번에 확인한다. `test`가 끝나면 `finalizedBy`로 JaCoCo XML도 만들어진다.
+- 잃는 것: 실행 시간이 조금 늘어난다. 지금은 몇 초라 문제가 되지 않는다.
+
+**다시 볼 때**
+- CI 시간이 길어져 기다리기 힘들어질 때: `test`만 돌리거나, jar 생성을 배포 워크플로로 옮기는 것을 검토한다.
+- 6단계 배포를 만들 때: 이 job이 만든 jar를 배포에 바로 쓸지 정한다.
+
+## 커버리지 코멘트는 서버마다 따로 달고, 최소 기준 0%로 표시만 한다
+
+- 이슈: #25
+- 날짜: 2026-12-13
+- 코드: `.github/workflows/ci.yml` (`커버리지 PR 코멘트` step), `order-service/build.gradle`, `payment-service/build.gradle` (`jacocoTestReport`)
+
+**고민한 것**
+JaCoCo(테스트가 실행한 코드 비율, 즉 커버리지를 재는 도구)의 XML 리포트를 `madrapps/jacoco-report` 액션으로 PR 코멘트에 단다. 서버가 둘이니 코멘트를 서버마다 따로 달까, 하나로 합칠까? 그리고 ADR-0004 3장대로 최소 기준 없이 "표시만" 하려면 무엇을 줘야 하나?
+
+**고른 방법과 고르지 않은 방법**
+
+| 방법 | 장점 | 단점 | 고름 |
+|---|---|---|---|
+| 서버마다 따로 (matrix job마다 마지막 step에서 자기 XML로 코멘트) | step 하나로 끝나 설정이 짧다. matrix와 잘 맞는다. 한 서버 job이 실패해도 다른 서버 코멘트는 달린다 | PR에 코멘트가 2개 붙는다 | O |
+| 하나로 합치기 (두 job이 XML을 아티팩트로 올리고, 세 번째 job이 받아서 코멘트 하나) | 코멘트가 하나라 깔끔하고 두 서버를 한 표에서 본다 | job 하나와 업로드·다운로드 step이 늘어 YAML이 약 2배가 된다. 한 서버가 실패하면 합치는 job이 돌지 않아 코멘트가 아예 없을 수 있다 | X |
+
+- 아티팩트(artifact): job끼리 파일을 넘기려고 GitHub에 잠깐 올려 두는 결과물. job마다 러너가 달라서 파일을 직접 넘길 수 없다.
+
+함께 정한 입력값:
+- `title: ${{ matrix.service }} 커버리지` + `update-comment: true`: 커밋을 추가할 때마다 코멘트가 쌓이지 않고, 같은 제목의 코멘트를 고쳐 쓴다. 이 기능은 제목으로 예전 코멘트를 찾아서 `title` 없이는 동작하지 않는다.
+- `min-coverage-overall: 0`, `min-coverage-changed-files: 0`: 이 액션은 커버리지가 기준보다 낮아도 **job을 실패시키지 않고** 코멘트의 이모지(🍏/❌)만 바꾼다. v1.8.0의 실행 코드(`dist/index.js`)를 열어 확인했다. 작업을 실패로 만드는 `setFailed`는 token·paths가 없을 때, 지원하지 않는 이벤트일 때, `continue-on-error: false`에서 오류가 날 때만 불린다. 기본값 80을 그대로 두면 1단계에서 코멘트에 ❌가 붙어 실패처럼 보여서 0으로 둔다.
+- `token: ${{ secrets.GITHUB_TOKEN }}`: GitHub이 실행마다 자동으로 만들어 주는 임시 출입증. 권한은 워크플로의 `permissions`(`contents: read`, `pull-requests: write`)만 갖는다.
+
+**얻는 것 / 잃는 것**
+- 얻는 것: 외부 서비스(Codecov 등) 가입 없이 PR 화면에서 서버별 전체 커버리지와 바뀐 파일의 커버리지를 본다.
+- 잃는 것: 버전마다 입력이 달라서 함정이 많다. 확인하며 실제로 걸린 것:
+  - 저장소 첫 화면(main 브랜치)의 README와 `action.yml`은 아직 나오지 않은 v2.0 기준이다. 입력 이름이 `min-coverage-changed-lines`이고 `token`이 선택이다. 실제로 쓰는 v1.8.0은 `min-coverage-changed-files`이고 `token`이 **필수**다. main 기준으로 썼다가 `token`을 빠뜨려서 IntelliJ가 "Missing required parameter"로 잡아 줬다. 빠뜨린 채 올렸다면 `'token' is missing`으로 job이 실패했을 것이다.
+  - 이 액션의 `@v1` 태그는 2021년 버전에 멈춰 있다. 그래서 `@v1.8.0`처럼 정확한 버전을 적는다.
+- 잃는 것: "바뀐 파일"은 JaCoCo 리포트에 들어 있는 Java 소스 파일만 센다. 설정 파일만 바꾼 PR(이 PR처럼)에서는 그 칸에 보일 것이 없다.
+- 잃는 것: 기준이 없으니 커버리지가 떨어져도 막지 않는다. 숫자를 보고 사람이 판단해야 한다.
+
+**다시 볼 때**
+- 2단계를 마칠 때(ADR-0004 3장): 최소 기준을 정한다. 기준을 넘지 못하면 실패시키려면 액션 출력값(`coverage-overall`)을 보는 step을 따로 추가해야 한다.
+- 이 액션의 v2.0이 나오거나 Dependabot이 버전을 올릴 때: 입력 이름(`min-coverage-changed-files` → `min-coverage-changed-lines`)과 `token` 필수 여부를 다시 확인한다.
+- 서버가 3개 이상으로 늘어 코멘트가 많아질 때: 하나로 합치는 방법을 다시 비교한다.
+
+## Gradle 캐시는 `setup-java`의 내장 캐시를 쓰고, 캐시 이름표는 서버 폴더의 파일로 따로 만든다
+
+- 이슈: #25
+- 날짜: 2026-12-13
+- 코드: `.github/workflows/ci.yml` (`actions/setup-java`의 `cache`, `cache-dependency-path`)
+
+**고민한 것**
+러너는 매번 빈 컴퓨터라서, 그대로 두면 실행할 때마다 Gradle과 라이브러리를 처음부터 내려받는다. 한 번 받은 것을 GitHub 캐시에 저장해 두고 다시 쓰려면 어떤 도구를 쓸까? 그리고 두 서버 job이 캐시를 어떻게 나눠 쓸까?
+
+**고른 방법과 고르지 않은 방법**
+
+| 방법 | 장점 | 단점 | 고름 |
+|---|---|---|---|
+| `actions/setup-java`의 `cache: gradle` + 서버별 `cache-dependency-path` | Java를 설치하는 공식 액션에 한 줄이면 된다. 액션이 하나 줄어든다 | 라이브러리와 Gradle 배포판만 저장한다. 빌드 결과물 캐시 같은 고급 기능이 없다 | O |
+| `gradle/actions/setup-gradle` | Gradle 팀이 만든 액션이라 캐시 기능이 더 많다(설정 캐시, 캐시 정리 등) | 기본 캐시 방식(`enhanced`)이 공개되지 않은 상용 라이브러리를 쓴다(`cache-provider: basic`으로 바꿀 수 있다). 지금 규모에는 기능이 과하다 | X |
+
+`cache-dependency-path`(캐시 이름표를 만들 파일)를 서버 폴더로 따로 준 이유: 기본값은 레포 **전체**의 `**/*.gradle*`라서 두 서버 job이 같은 이름표를 쓴다. 그러면 먼저 끝난 job이 자기 라이브러리만 저장하고, 다른 job은 "이미 있음"으로 저장하지 못한다. order-service(JPA, MySQL)와 payment-service의 라이브러리가 달라서, 한쪽은 매번 새로 받게 된다.
+
+**얻는 것 / 잃는 것**
+- 얻는 것: 두 번째 실행부터 라이브러리 다운로드 시간이 줄고, 서버마다 자기 캐시를 쓴다.
+- 잃는 것: 서버의 `build.gradle`을 바꾸면 그 서버의 캐시가 새로 만들어져서 그 실행은 느리다.
+
+**다시 볼 때**
+- CI 시간이 길어지거나 빌드 결과물 캐시가 필요해질 때: `gradle/actions/setup-gradle`을 다시 비교한다.
