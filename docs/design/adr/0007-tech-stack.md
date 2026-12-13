@@ -169,6 +169,7 @@ Bean Validation은 DTO 필드에 `@NotBlank`, `@Positive` 같은 어노테이션
 | ✅ | 플러그인 `java`: Gradle이 Java 코드를 컴파일하고 테스트하게 해 주는 기본 플러그인 | 둘 다 | 이 ADR 1장(Java 21), 6장(Gradle) |
 | ✅ | 플러그인 `org.springframework.boot`: 실행 가능한 jar 파일을 만들고 `./gradlew bootRun`으로 서버를 띄우게 해 준다 | 둘 다 | 이 ADR 2장 |
 | ✅ | 플러그인 `io.spring.dependency-management`: Spring Boot BOM(버전 묶음표)을 읽어서, 스타터에 버전을 적지 않아도 서로 맞는 버전을 정해 준다 | 둘 다 | 이 ADR 2장, 6장 |
+| 🟨 예정 #25 | 플러그인 `jacoco`: 테스트가 실행한 코드 비율(커버리지)을 재서 리포트(XML)를 만든다. Gradle에 내장되어 있다 | 둘 다 | [ADR-0004](0004-api-docs-and-quality-automation.md) 3장 |
 | ✅ | `spring-boot-starter-webmvc` | 둘 다 | 이 ADR 2장(Spring Boot), 7장(동기 방식 Spring MVC) |
 | ✅ | `spring-boot-starter-validation` | 둘 다 | 이 ADR 8장 |
 | ✅ | `spring-boot-starter-data-jpa` | order | 이 ADR 4장 |
